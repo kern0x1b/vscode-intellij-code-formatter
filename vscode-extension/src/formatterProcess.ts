@@ -59,12 +59,18 @@ export interface ProcessResult {
 export function runJava(javaPath: string, args: readonly string[]): Promise<ProcessResult> {
     return new Promise((resolve) => {
         const process = cp.spawn(javaPath, args, { timeout: FORMAT_TIMEOUT_MS });
+        const startedAt = Date.now();
         let stderr = '';
         process.stderr.on('data', (data) => {
             stderr += data.toString();
         });
         // `code` is null when the JVM was killed by a signal: that is a failure, not a success.
-        process.on('close', (code) => resolve({ exitCode: code ?? 1, stderr }));
+        process.on('close', (code, signal) => {
+            if (signal !== null && Date.now() - startedAt >= FORMAT_TIMEOUT_MS) {
+                stderr = `The formatter did not finish within ${FORMAT_TIMEOUT_MS / 1000} seconds and was stopped.`;
+            }
+            resolve({ exitCode: code ?? 1, stderr });
+        });
         process.on('error', (error) => resolve({ exitCode: 1, stderr: error.message }));
     });
 }

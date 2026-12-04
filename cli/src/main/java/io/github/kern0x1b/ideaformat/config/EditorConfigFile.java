@@ -29,6 +29,7 @@ final class EditorConfigFile {
     /** Limit on the members of a {@code {n1..n2}} range and on wildcards per glob, keeping matching cheap. */
     private static final long MAX_RANGE_SIZE = 1000;
     private static final int MAX_WILDCARDS = 16;
+    private static final int MAX_DOUBLE_WILDCARDS = 3;
 
     private record Section(Pattern pattern, Map<String, String> properties) {
     }
@@ -130,6 +131,10 @@ final class EditorConfigFile {
     static Pattern globToPattern(String glob) {
         if (glob.chars().filter(c -> c == '*').count() > MAX_WILDCARDS) {
             throw new IllegalArgumentException("Too many wildcards in .editorconfig glob '" + glob + "'");
+        }
+        // nested "**" groups make the regular expression backtrack exponentially
+        if (java.util.regex.Pattern.compile("\\*\\*+").matcher(glob).results().count() > MAX_DOUBLE_WILDCARDS) {
+            throw new IllegalArgumentException("Too many ** wildcards in .editorconfig glob '" + glob + "'");
         }
         var anchored = glob.contains("/");
         if (glob.startsWith("/")) {

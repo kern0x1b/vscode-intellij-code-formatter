@@ -18,6 +18,6 @@ Include the affected version, what happens, and steps to reproduce. Expect a fir
 - The jar bundles unmodified IntelliJ platform classes (Apache License 2.0, see [NOTICE](NOTICE)); vulnerabilities in
   those classes are fixed by moving `intellijBuild` to a newer release.
 - The VS Code extension starts `java -jar` on a temporary copy of the document; the path of the Java executable is the
-  `intellijFormatter.javaPath` setting, so a workspace that sets it can run a program of its choosing. Open untrusted
-  workspaces in Restricted Mode.
+  `intellijFormatter.javaPath` setting, which has machine scope: a workspace cannot set it. The workspace can set
+  `intellijFormatter.codeStylePath` (an XML file read by the formatter); in an untrusted workspace VS Code ignores it.
 - The agent hooks run `idea-format` on files the agent edited; they execute no code from those files.

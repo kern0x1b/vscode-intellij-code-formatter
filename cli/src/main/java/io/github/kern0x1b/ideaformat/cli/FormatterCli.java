@@ -100,6 +100,10 @@ public final class FormatterCli {
             } catch (CodeStyleLoadException | FormattingException | IOException | IllegalArgumentException e) {
                 err.println(target.getKey() + ": " + e.getMessage());
                 failed = true;
+            } catch (RuntimeException | LinkageError | StackOverflowError | OutOfMemoryError e) {
+                // an unexpected failure is an error (exit 2), never "--check found differences" (exit 1)
+                err.println(target.getKey() + ": " + e.getClass().getSimpleName() + ": " + e.getMessage());
+                failed = true;
             }
         }
         if (failed) {

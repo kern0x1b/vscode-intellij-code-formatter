@@ -278,4 +278,27 @@ class FormatterCliTest {
 
         assertEquals("class A {\n    int a;\n    int b;\n}\n", Files.readString(file));
     }
+
+    @Test
+    @DisplayName("indent_size = tab and max_line_length = off, valid in EditorConfig, are accepted")
+    void acceptsSpecificationKeywords() throws IOException {
+        Files.writeString(workDir.resolve(".editorconfig"),
+                "root = true\n[*.java]\nindent_style = tab\nindent_size = tab\nmax_line_length = off\n");
+        var file = Files.writeString(workDir.resolve("H.java"), UGLY);
+
+        assertEquals(0, run(file.toString()), stderr.toString());
+
+        assertEquals("class A {\n\tvoid m() {\n\t\tint x = 1;\n\t}\n}\n", Files.readString(file));
+    }
+
+    @Test
+    @DisplayName("a glob with many ** groups is rejected instead of hanging")
+    void rejectsPathologicalGlob() throws IOException {
+        Files.writeString(workDir.resolve(".editorconfig"), "root = true\n[**a**a**a**a**a**ab]\nindent_size = 2\n");
+        var file = Files.writeString(workDir.resolve("I.java"), UGLY);
+
+        assertEquals(2, run("--default-style", file.toString()));
+
+        assertTrue(stderr.toString().contains("Too many ** wildcards"), stderr.toString());
+    }
 }

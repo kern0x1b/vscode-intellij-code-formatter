@@ -128,7 +128,11 @@ class IntelliJFormattingProvider implements
         if (!fs.existsSync(jarPath)) {
             throw new Error('Formatter JAR not found. Please reinstall the extension.');
         }
-        const codeStylePath = requireExistingCodeStyle(config.get<string>('codeStylePath'), fs.existsSync);
+        const configuredStyle = config.get<string>('codeStylePath');
+        const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath;
+        // a relative path (shared .vscode/settings.json) is relative to the workspace folder of the document
+        const codeStylePath = requireExistingCodeStyle(
+            configuredStyle && workspaceFolder ? path.resolve(workspaceFolder, configuredStyle) : configuredStyle, fs.existsSync);
 
         // The CLI formats files in place: give it a private temporary copy and read the result back.
         const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'intellij-format-'));

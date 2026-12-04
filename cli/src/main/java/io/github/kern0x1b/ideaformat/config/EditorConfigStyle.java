@@ -45,7 +45,8 @@ public final class EditorConfigStyle {
      * @throws IOException if an {@code .editorconfig} cannot be read
      */
     public static Result apply(@NotNull CodeStyleSettings base, @NotNull Path file) throws IOException {
-        var properties = EditorConfigFile.propertiesFor(file);
+        var properties = new java.util.LinkedHashMap<>(EditorConfigFile.propertiesFor(file));
+        resolveSpecificationValues(properties);
         var settings = base.clone();
         var used = new LinkedHashSet<String>();
         // The standard keys are file-wide, so they reach the language-specific indent options too;
@@ -78,6 +79,24 @@ public final class EditorConfigStyle {
             }
         }
         return new Result(settings, properties, unused);
+    }
+
+    /**
+     * Two values the EditorConfig specification allows are not numbers for the IDE's mappers:
+     * {@code indent_size = tab} means "the tab width" and {@code max_line_length = off} means "no limit".
+     */
+    private static void resolveSpecificationValues(java.util.Map<String, String> properties) {
+        if ("tab".equals(properties.get("indent_size"))) {
+            var tabWidth = properties.get("tab_width");
+            if (tabWidth != null) {
+                properties.put("indent_size", tabWidth);
+            } else {
+                properties.remove("indent_size");
+            }
+        }
+        if ("off".equals(properties.get("max_line_length"))) {
+            properties.remove("max_line_length");
+        }
     }
 
     /** A value the IDE cannot read is an error: formatting on with the setting ignored would hide a typo. */
