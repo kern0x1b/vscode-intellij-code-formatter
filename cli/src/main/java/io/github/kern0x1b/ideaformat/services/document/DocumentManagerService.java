@@ -40,7 +40,7 @@ public class DocumentManagerService extends FileDocumentManager {
             file.putUserData(DOC_KEY, doc);
             return doc;
         } catch (Exception e) {
-            return null;
+            throw new IllegalStateException("Cannot load the text of " + file.getPath(), e);
         }
     }
 

@@ -397,24 +397,6 @@ public class LanguageExtensionsRegistrar {
             var addMethod = converters.getClass().getMethod("addExplicitExtension", Language.class, Object.class);
             addMethod.invoke(converters, language, factoryProxy);
         } catch (ReflectiveOperationException | RuntimeException e) {
-            debug(COMPONENT, "Composite ElementTypeConverter for " + language.getID() + " not possible (" + e
-                    + "), registering the factory itself");
-            tryRegisterElementTypeConverterSimple(language, className);
-        }
-    }
-
-    private static void tryRegisterElementTypeConverterSimple(Language language, String className) {
-        try {
-            var convertersClass = Class.forName("com.intellij.platform.syntax.psi.ElementTypeConverters");
-            var getInstance = convertersClass.getDeclaredMethod("getInstance");
-            var converters = getInstance.invoke(null);
-
-            var converterFactoryClass = Class.forName(className);
-            var languageFactory = converterFactoryClass.getDeclaredConstructor().newInstance();
-
-            var addMethod = converters.getClass().getMethod("addExplicitExtension", Language.class, Object.class);
-            addMethod.invoke(converters, language, languageFactory);
-        } catch (ReflectiveOperationException | RuntimeException e) {
             throw new IllegalStateException("Cannot register the element type converter " + className + " for "
                     + language.getID() + " (did the platform build change?)", e);
         }

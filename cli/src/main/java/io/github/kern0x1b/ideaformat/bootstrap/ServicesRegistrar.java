@@ -16,7 +16,6 @@ import io.github.kern0x1b.ideaformat.services.formatting.PomModelService;
 import io.github.kern0x1b.ideaformat.services.project.ProjectFileIndexService;
 import io.github.kern0x1b.ideaformat.services.project.ProjectRootManagerService;
 import io.github.kern0x1b.ideaformat.services.project.ResolveScopeService;
-import io.github.kern0x1b.ideaformat.services.psi.InjectedLanguageService;
 import io.github.kern0x1b.ideaformat.services.psi.JavaPsiFacadeService;
 import io.github.kern0x1b.ideaformat.services.psi.PsiDocumentService;
 import io.github.kern0x1b.ideaformat.services.todo.StandaloneTodoConfiguration;
@@ -84,7 +83,6 @@ import java.util.Collections;
 import java.util.List;
 
 import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.debug;
-import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.warn;
 
 /**
  * Registrar for application and project level services required for standalone formatting.
@@ -308,13 +306,11 @@ public class ServicesRegistrar {
      * Registers InjectedLanguageManager for language injection support.
      *
      * <p>Language injection allows one language to be embedded in another
-     * (e.g., SQL in Java strings). The real implementation is preferred,
-     * but we fall back to a stub if it fails.</p>
+     * (e.g., SQL in Java strings). The platform implementation is required; a stub would format differently.</p>
      */
     @SuppressWarnings("unchecked")
     private static void registerInjectedLanguageManager(MockProject project) {
         try {
-            // Try to use the real implementation for proper injection support
             var implClass = Class.forName("com.intellij.psi.impl.source.tree.injected.InjectedLanguageManagerImpl");
             var constructor = implClass.getDeclaredConstructor(Project.class);
             var instance = constructor.newInstance(project);
@@ -322,10 +318,8 @@ public class ServicesRegistrar {
             // Also register under implementation class for direct lookups
             project.registerService((Class<Object>) implClass, instance);
             debug(COMPONENT, "Registered InjectedLanguageManagerImpl");
-        } catch (Exception e) {
-            // Fall back to stub implementation
-            project.registerService(InjectedLanguageManager.class, new InjectedLanguageService());
-            warn(COMPONENT, "Using stub InjectedLanguageService", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("Cannot register InjectedLanguageManagerImpl (did the platform build change?)", e);
         }
     }
 
