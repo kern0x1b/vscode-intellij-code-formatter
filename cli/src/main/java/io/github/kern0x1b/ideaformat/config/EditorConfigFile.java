@@ -132,7 +132,7 @@ final class EditorConfigFile {
         // The glob becomes a backtracking regular expression: bound its size and the number of wildcard groups
         // (a run of * counts once), or a hostile .editorconfig could hang the formatter.
         if (glob.length() > MAX_GLOB_LENGTH
-                || Pattern.compile("\\*+").matcher(glob).results().count() > MAX_WILDCARD_GROUPS) {
+                || wildcardGroups(glob) > MAX_WILDCARD_GROUPS) {
             throw new IllegalArgumentException("Too many wildcards in .editorconfig glob '" + glob + "'");
         }
         var anchored = glob.contains("/");
@@ -146,6 +146,51 @@ final class EditorConfigFile {
         } catch (PatternSyntaxException e) {
             throw new IllegalArgumentException("Invalid .editorconfig glob '" + glob + "'", e);
         }
+    }
+
+    /**
+     * The number of wildcard groups a path can be split by at the same time: a run of {@code *} counts once, and
+     * the alternatives of a {@code {a,b}} choice count as the largest alternative, not as their sum.
+     */
+    static int wildcardGroups(String glob) {
+        var total = 0;
+        for (var i = 0; i < glob.length(); i++) {
+            var c = glob.charAt(i);
+            if (c == '*') {
+                total++;
+                while (i + 1 < glob.length() && glob.charAt(i + 1) == '*') {
+                    i++;
+                }
+            } else if (c == '{') {
+                var depth = 0;
+                var close = glob.length();
+                for (var j = i; j < glob.length(); j++) {
+                    if (glob.charAt(j) == '{') {
+                        depth++;
+                    } else if (glob.charAt(j) == '}' && --depth == 0) {
+                        close = j;
+                        break;
+                    }
+                }
+                var largest = 0;
+                var depthInside = 0;
+                var alternativeStart = i + 1;
+                for (var j = i + 1; j <= close && j <= glob.length(); j++) {
+                    var inside = j < close ? glob.charAt(j) : ',';
+                    if (inside == '{') {
+                        depthInside++;
+                    } else if (inside == '}') {
+                        depthInside--;
+                    } else if (inside == ',' && depthInside == 0) {
+                        largest = Math.max(largest, wildcardGroups(glob.substring(alternativeStart, Math.min(j, glob.length()))));
+                        alternativeStart = j + 1;
+                    }
+                }
+                total += largest;
+                i = close;
+            }
+        }
+        return total;
     }
 
     private static void translate(String glob, StringBuilder out, int from, int to) {

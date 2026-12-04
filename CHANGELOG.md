@@ -33,6 +33,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   key instead of formatting with partial settings; a byte order mark is kept; `--diff` with no changed lines exits 0.
 - Documentation: wrong `defaultFormatter` id, a non-existent `jarPath` setting, wrong debug property.
 
+- YAML files were never formatted (the IDE's YAML model edits a document, which the formatter did not provide);
+  JSON trailing commas were kept (the IDE removes them before formatting); JSON, YAML and Java files with more
+  than 3000 changed whitespace blocks were returned unchanged (the IDE then rewrites the document, not the tree).
+- `insert_final_newline = true` is applied to a file the formatter changes, as the IDE does when it saves.
+- A Codex `Move to` patch formats only the lines changed in the moved file; range formatting keeps the line
+  separators outside the range in files with mixed endings; the release workflow builds with a read-only token
+  and publishes from a separate job.
+- An `.editorconfig` glob with more than six wildcard groups or 256 characters is rejected instead of hanging.
+
 ### Added
 - `intellijFormatter.codeStylePath` pointing to a missing file is an error that names the path.
 - `cli/install.sh` and a Homebrew formula (`cli/packaging/homebrew`); `./gradlew :cli:releaseArchive`.

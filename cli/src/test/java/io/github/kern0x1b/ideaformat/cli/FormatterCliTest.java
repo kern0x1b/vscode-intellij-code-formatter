@@ -301,4 +301,78 @@ class FormatterCliTest {
 
         assertTrue(stderr.toString().contains("Too many wildcards"), stderr.toString());
     }
+
+    private static final String MONOREPO_YAML_STYLE = "root = true\n[*.yaml]\nindent_size = 2\n"
+            + "ij_yaml_indent_sequence_value = true\nij_yaml_spaces_within_braces = true\nij_yaml_spaces_within_brackets = true\n";
+
+    private String formatWithEditorConfig(String editorConfig, String fileName, String content) throws IOException {
+        Files.writeString(workDir.resolve(".editorconfig"), editorConfig);
+        var file = Files.writeString(workDir.resolve(fileName), content);
+        assertEquals(0, run(file.toString()), stderr.toString());
+        return Files.readString(file);
+    }
+
+    // The expected texts of the YAML and JSON tests below are the output of IntelliJ IDEA 2026.3.1 (format.sh)
+    // for the same input and .editorconfig.
+
+    @Test
+    @DisplayName("YAML: sequences are indented under their key (ij_yaml_indent_sequence_value)")
+    void yamlIndentsSequences() throws IOException {
+        assertEquals("keywords:\n  - a\n  - b\nm:\n  - name: x\n    v: 1\n",
+                formatWithEditorConfig(MONOREPO_YAML_STYLE, "seq.yaml", "keywords:\n- a\n- b\nm:\n- name: x\n  v: 1\n"));
+    }
+
+    @Test
+    @DisplayName("YAML: spaces within braces and brackets, comments indented with their block")
+    void yamlSpacesAndComments() throws IOException {
+        assertEquals("x: { }\ny: { }\nz: [ ]\nw: [ a,b ]\nv: { a: 1 }\n",
+                formatWithEditorConfig(MONOREPO_YAML_STYLE, "flow.yaml", "x: { }\ny: {}\nz: [ ]\nw: [a,b]\nv: {a: 1}\n"));
+        assertEquals("a:\n  b: 1\n  #   comment0\n  # comment1\n  c: 2\n",
+                formatWithEditorConfig(MONOREPO_YAML_STYLE, "comment.yaml", "a:\n  b: 1\n#   comment0\n  # comment1\n  c: 2\n"));
+    }
+
+    private static final String JSON_STYLE = "root = true\n[*.json]\nindent_size = 2\n"
+            + "ij_json_array_wrapping = split_into_lines\nij_json_object_wrapping = split_into_lines\n"
+            + "ij_json_keep_trailing_comma = false\nij_json_space_after_colon = true\n";
+
+    @Test
+    @DisplayName("JSON: values are split into lines and get a space after the colon")
+    void jsonSplitsIntoLines() throws IOException {
+        assertEquals("{\n  \"a\": [\n    [\n      1.5,\n      2.5\n    ],\n    [\n      3.5,\n      4.5\n    ]\n  ],\n  \"b\": [\n    1,\n    2,\n    3\n  ]\n}\n",
+                formatWithEditorConfig(JSON_STYLE, "mini.json", "{\"a\":[[1.5,2.5],[3.5,4.5]],\"b\":[1,2,3]}\n"));
+    }
+
+    @Test
+    @DisplayName("JSON: trailing commas are removed")
+    void jsonRemovesTrailingComma() throws IOException {
+        var input = "{\n  \"compilerOptions\": {\n    \"noEmit\": true,\n  },\n  \"list\": [1, 2,\n  ]\n}\n";
+        assertEquals("{\n  \"compilerOptions\": {\n    \"noEmit\": true\n  },\n  \"list\": [\n    1,\n    2\n  ]\n}\n",
+                formatWithEditorConfig(JSON_STYLE, "a.json", input));
+    }
+
+    @Test
+    @DisplayName("a large file (more than 3000 changed whitespace blocks) is formatted too")
+    void largeJsonIsFormatted() throws IOException {
+        var input = new StringBuilder("{\"c\":[");
+        var expected = new StringBuilder("{\n  \"c\": [\n");
+        var pairs = 1000;
+        for (var i = 0; i < pairs; i++) {
+            input.append(i > 0 ? "," : "").append("[").append(i).append(",").append(i + 1).append("]");
+            expected.append("    [\n      ").append(i).append(",\n      ").append(i + 1).append("\n    ]")
+                    .append(i < pairs - 1 ? ",\n" : "\n");
+        }
+        input.append("]}\n");
+        expected.append("  ]\n}\n");
+
+        assertEquals(expected.toString(), formatWithEditorConfig(JSON_STYLE, "big.json", input.toString()));
+    }
+
+    @Test
+    @DisplayName("insert_final_newline = true: a changed file gets a final line break, an unchanged one is left alone")
+    void insertsFinalNewlineOnlyWhenTheFileChanges() throws IOException {
+        var style = "root = true\n[*]\nindent_size = 4\ninsert_final_newline = true\n";
+
+        assertEquals("class A {\n}\n", formatWithEditorConfig(style, "A.java", "class A{}"));
+        assertEquals("class B {\n}", formatWithEditorConfig(style, "B.java", "class B {\n}"));
+    }
 }

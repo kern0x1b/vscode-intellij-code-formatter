@@ -117,6 +117,7 @@ public final class FormatterCli {
         var fileName = file.getFileName().toString();
         FormatterBootstrap.ensureLanguageRegistered(fileName);
         var settings = CodeStyleLoader.currentSettings();
+        var insertFinalNewline = false;
         if (useEditorConfig) {
             var styled = EditorConfigStyle.apply(settings, (editorConfigLookupFile != null ? editorConfigLookupFile : file).toAbsolutePath());
             if (styled.properties().isEmpty() && !CodeStyleLoader.isLoaded() && !allowDefaultStyle) {
@@ -124,6 +125,7 @@ public final class FormatterCli {
                         + "no --style was given (pass --default-style to use IntelliJ's defaults)");
             }
             settings = styled.settings();
+            insertFinalNewline = "true".equals(styled.properties().get("insert_final_newline"));
             if (verbose) {
                 err.println(file + ": " + styled.properties().size() + " .editorconfig properties, "
                         + styled.unusedKeys().size() + " ij_* keys not used by a supported language: "
@@ -146,6 +148,11 @@ public final class FormatterCli {
         var formatted = StandaloneFormatter.format(original, fileName, ranges, settings);
         if (formatted.equals(original)) {
             return false;
+        }
+        if (insertFinalNewline && ranges.isEmpty() && !formatted.endsWith("\n") && !formatted.endsWith("\r")) {
+            // insert_final_newline = true: the IDE saves a file it changed with a final line break
+            // (a file the formatter leaves alone is not saved, so it keeps its ending)
+            formatted += formatted.contains("\r\n") ? "\r\n" : "\n";
         }
         if (check) {
             var normalizedOriginal = original.replace("\r\n", "\n").replace('\r', '\n');

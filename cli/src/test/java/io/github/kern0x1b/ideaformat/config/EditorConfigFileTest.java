@@ -92,4 +92,13 @@ class EditorConfigFileTest {
 
         assertThrows(IllegalArgumentException.class, () -> EditorConfigFile.globToPattern(glob));
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("alternatives in braces count as the largest one, not as their sum")
+    void wildcardGroupsOfAlternatives() {
+        org.junit.jupiter.api.Assertions.assertEquals(1, EditorConfigFile.wildcardGroups("{*.ant,*.fxml,*.xml,*.xsd}"));
+        org.junit.jupiter.api.Assertions.assertEquals(4, EditorConfigFile.wildcardGroups("*a**b{c*,d}*"));
+        org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("{a*,{b*,c*d*}}"));
+        org.junit.jupiter.api.Assertions.assertEquals(0, EditorConfigFile.wildcardGroups("{1..3}"));
+    }
 }

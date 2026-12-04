@@ -144,9 +144,11 @@ The output was compared with IntelliJ IDEA 2026.3.1 (build 263.8311.190), run he
 once, on a copy of every one of the 13,894 Java files of a large Gradle/Bazel monorepo with its own `.editorconfig`
 (the monorepo and the comparison scripts are not part of this repository, so the result cannot be reproduced from it):
 IntelliJ changed 1,929 files, `idea-format` changed the same 1,929 and produced byte-identical text for all.
-Other languages: `.properties` and XML matched on a sample of 216 non-Java files; JSON and YAML do not match in every
-case yet (IntelliJ drops a trailing comma that `ij_json_keep_trailing_comma = false` forbids, `idea-format` keeps it; the
-YAML `ij_yaml_indent_sequence_value` is applied by `idea-format` but not by the headless IDE).
+Other languages, with the same IDE and the same `.editorconfig` files: a sample of 216 XML, JSON, YAML and
+`.properties` files (every 12th tracked file) is identical, and so are 2,100 of the 2,111 JSON and YAML files of the
+monorepo (IntelliJ changed 571 of them, `idea-format` the same 571). The 11 that differ are Helm templates
+(`{{ ... }}` is not YAML); the only difference is whether a blank line inside such a pseudo-YAML text keeps an
+indent. The cause is not known.
 
 ## Packaging
 

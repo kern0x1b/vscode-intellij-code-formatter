@@ -165,6 +165,11 @@ public class StandaloneFormatter {
         }
     }
 
+    private static boolean keepsJsonTrailingCommas(CodeStyleSettings settings) {
+        var effective = settings != null ? settings : CodeStyleLoader.currentSettings();
+        return effective.getCustomSettings(com.intellij.json.formatter.JsonCodeStyleSettings.class).KEEP_TRAILING_COMMA;
+    }
+
     /** Formats the whole text ({@code range == null}) or one line range of it, in a fresh PSI file. */
     private static String formatOnce(String text, String fileName, LineRange range, CodeStyleSettings settings)
             throws Exception {
@@ -174,6 +179,14 @@ public class StandaloneFormatter {
         if (psiFile == null) {
             throw new FormattingException("Failed to create PsiFile for: " + fileName +
                     ". The file type may not be supported.");
+        }
+        if (psiFile.getLanguage() == com.intellij.json.JsonLanguage.INSTANCE && !keepsJsonTrailingCommas(settings)) {
+            // the IDE removes trailing commas before the layout pass (JsonTrailingCommaRemover)
+            var withoutCommas = JsonTrailingCommas.remove(psiFile);
+            if (!withoutCommas.equals(text)) {
+                text = withoutCommas;
+                psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, text, fileType);
+            }
         }
         var textRange = range == null ? null
                 : new TextRange(LineText.getLineStartOffset(text, range.start()), LineText.getLineEndOffset(text, range.end()));
@@ -199,7 +212,7 @@ public class StandaloneFormatter {
             }
             psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, text, fileType);
         }
-        return extractText(reformat(psiFile, textRange, settings));
+        return extractText(reformat(psiFile, textRange, settings), text);
     }
 
     /** Sorts the ranges, merges overlapping or touching ones and returns them last first. */
@@ -263,7 +276,12 @@ public class StandaloneFormatter {
             Language language = languageFileType.getLanguage();
 
             // Method 1: Use PsiFileFactory with Language
-            psiFile = factory.createFileFromText(fileName, language, code);
+            if (language.isKindOf(org.jetbrains.yaml.YAMLLanguage.INSTANCE)) {
+                // The YAML formatting model edits a document, so the file needs a virtual file with one behind it.
+                psiFile = factory.createFileFromText(fileName, languageFileType, code, System.currentTimeMillis(), true);
+            } else {
+                psiFile = factory.createFileFromText(fileName, language, code);
+            }
 
             // Method 2: If factory fails, try direct ParserDefinition approach
             // This is a fallback for languages with custom file creation logic
@@ -297,12 +315,19 @@ public class StandaloneFormatter {
      * <p>For PsiFileImpl, we use calcTreeElement() to get the AST and extract text
      * from it. This ensures we get the latest formatted text, not a cached version.</p>
      */
-    private static String extractText(PsiFile psiFile) {
-        if (psiFile instanceof PsiFileImpl psiFileImpl) {
-            // calcTreeElement() returns the actual AST, ensuring fresh text
-            return psiFileImpl.calcTreeElement().getText();
+    private static String extractText(PsiFile psiFile, String textBeforeReformat) {
+        var treeText = psiFile instanceof PsiFileImpl psiFileImpl
+                // calcTreeElement() returns the actual AST, ensuring fresh text
+                ? psiFileImpl.calcTreeElement().getText()
+                : psiFile.getText();
+        if (!treeText.equals(textBeforeReformat)) {
+            return treeText;
         }
-        return psiFile.getText();
+        // The tree is unchanged: the engine may have written to the document instead. A document-based formatting
+        // model (YAML) does, and so does the engine for any language when more than 3000 blocks change (it rewrites
+        // the document at once). The IDE then syncs the tree from the document; here there is nothing that does.
+        var document = psiFile.getViewProvider().getDocument();
+        return document != null ? document.getText() : treeText;
     }
 
     /** Runs the task with the given settings in force on the current thread; they are thread-local. */
