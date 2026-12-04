@@ -12,8 +12,6 @@ import com.intellij.psi.codeStyle.LanguageCodeStyleProvider;
 import com.intellij.psi.formatter.xml.XmlCodeStyleSettings;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.kotlin.idea.core.formatter.KotlinCodeStyleSettings;
-import org.jetbrains.plugins.groovy.codeStyle.GroovyCodeStyleSettings;
 import org.jetbrains.yaml.formatter.YAMLCodeStyleSettings;
 
 import java.util.List;
@@ -31,19 +29,15 @@ public class CodeStyleSettingsProvider implements CodeStyleSettingsService {
 
     private final List<LanguageCodeStyleProvider> languageProviders = List.of(
             new MinimalJavaCodeStyleProvider(),
-            new MinimalGroovyCodeStyleProvider(),
-            new MinimalPropertiesCodeStyleProvider(),
-            new MinimalKotlinCodeStyleProvider()
+            new MinimalPropertiesCodeStyleProvider()
     );
 
     private final List<CustomCodeStyleSettingsFactory> customFactories = List.of(
             JavaCodeStyleSettings::new,
             JsonCodeStyleSettings::new,
             XmlCodeStyleSettings::new,
-            GroovyCodeStyleSettings::new,
             PropertiesCodeStyleSettings::new,
-            YAMLCodeStyleSettings::new,
-            KotlinCodeStyleSettings::new
+            YAMLCodeStyleSettings::new
     );
 
     @Override

@@ -30,12 +30,6 @@ import com.intellij.openapi.extensions.ExtensionPoint;
 import com.intellij.openapi.extensions.impl.ExtensionsAreaImpl;
 import com.intellij.psi.impl.source.tree.JavaASTFactory;
 import lombok.experimental.UtilityClass;
-import org.jetbrains.kotlin.idea.KotlinLanguage;
-import org.jetbrains.kotlin.idea.formatter.KotlinFormattingModelBuilder;
-import org.jetbrains.kotlin.parsing.KotlinParserDefinition;
-import org.jetbrains.plugins.groovy.GroovyLanguage;
-import org.jetbrains.plugins.groovy.formatter.GroovyFormattingModelBuilder;
-import org.jetbrains.plugins.groovy.lang.parser.GroovyParserDefinition;
 import org.jetbrains.yaml.YAMLLanguage;
 import org.jetbrains.yaml.YAMLParserDefinition;
 import org.jetbrains.yaml.formatter.YAMLFormattingModelBuilder;
@@ -71,8 +65,6 @@ public class LanguageExtensionsRegistrar {
      */
     public enum LanguageGroup {
         JAVA,
-        KOTLIN,
-        GROOVY,
         XML,      // Also registers HTML/XHTML
         JSON,
         YAML,
@@ -121,15 +113,6 @@ public class LanguageExtensionsRegistrar {
 
         switch (group) {
             case JAVA -> registerJava();
-            case KOTLIN -> {
-                // Kotlin may need Java for some type resolution
-                if (!registeredLanguages.contains(LanguageGroup.JAVA.name())) {
-                    registerJava();
-                    registeredLanguages.add(LanguageGroup.JAVA.name());
-                }
-                registerKotlin(extensionArea, rootDisposable);
-            }
-            case GROOVY -> registerGroovy();
             case XML -> {
                 registerXml();
                 registerHtml(); // HTML depends on XML
@@ -155,11 +138,6 @@ public class LanguageExtensionsRegistrar {
 
         String lowerName = fileName.toLowerCase();
 
-        // Check specific patterns first
-        if (lowerName.endsWith(".gradle.kts")) {
-            return LanguageGroup.KOTLIN;
-        }
-
         // Extract extension
         int dotIndex = lowerName.lastIndexOf('.');
         if (dotIndex < 0) return null;
@@ -168,8 +146,6 @@ public class LanguageExtensionsRegistrar {
 
         return switch (ext) {
             case "java" -> LanguageGroup.JAVA;
-            case "kt", "kts" -> LanguageGroup.KOTLIN;
-            case "groovy", "gradle" -> LanguageGroup.GROOVY;
             case "xml", "xsd", "xsl", "xslt", "wsdl", "fxml", "pom" -> LanguageGroup.XML;
             case "html", "htm", "xhtml" -> LanguageGroup.XML; // HTML needs XML
             case "json" -> LanguageGroup.JSON;
@@ -295,23 +271,6 @@ public class LanguageExtensionsRegistrar {
     }
 
     /**
-     * Registers Groovy language support.
-     */
-    private static void registerGroovy() {
-        if (registeredLanguages.contains("GROOVY_INTERNAL")) return;
-
-        try {
-            LanguageParserDefinitions.INSTANCE.addExplicitExtension(GroovyLanguage.INSTANCE, new GroovyParserDefinition());
-            LanguageFormatting.INSTANCE.addExplicitExtension(GroovyLanguage.INSTANCE, new GroovyFormattingModelBuilder());
-
-            registeredLanguages.add("GROOVY_INTERNAL");
-            debug(COMPONENT, "Registered Groovy");
-        } catch (Exception e) {
-            warn(COMPONENT, "Failed to register Groovy", e);
-        }
-    }
-
-    /**
      * Registers Properties file language support.
      */
     private static void registerProperties() {
@@ -345,81 +304,6 @@ public class LanguageExtensionsRegistrar {
         }
     }
 
-    /**
-     * Registers Kotlin language support.
-     */
-    private static void registerKotlin(ExtensionsAreaImpl extensionArea, Disposable rootDisposable) {
-        if (registeredLanguages.contains("KOTLIN_INTERNAL")) return;
-
-        try {
-            LanguageParserDefinitions.INSTANCE.addExplicitExtension(KotlinLanguage.INSTANCE, new KotlinParserDefinition());
-            LanguageFormatting.INSTANCE.addExplicitExtension(KotlinLanguage.INSTANCE, new KotlinFormattingModelBuilder());
-
-            tryRegisterElementTypeConverterGeneric(KotlinLanguage.INSTANCE);
-            tryRegisterKotlinCodeStyleProvider(extensionArea, rootDisposable);
-            tryRegisterKotlinPreFormatProcessor(extensionArea, rootDisposable);
-
-            registeredLanguages.add("KOTLIN_INTERNAL");
-            debug(COMPONENT, "Registered Kotlin");
-        } catch (Exception e) {
-            warn(COMPONENT, "Failed to register Kotlin", e);
-        }
-    }
-
-    private static void tryRegisterKotlinPreFormatProcessor(ExtensionsAreaImpl extensionArea, Disposable rootDisposable) {
-        try {
-            var processorClass = Class.forName("org.jetbrains.kotlin.idea.formatter.KotlinPreFormatProcessor");
-            var processor = processorClass.getDeclaredConstructor().newInstance();
-
-            var getEpMethod = extensionArea.getClass().getMethod("getExtensionPointIfRegistered", String.class);
-            var ep = getEpMethod.invoke(extensionArea, "com.intellij.preFormatProcessor");
-            if (ep != null) {
-                var registerMethod = ep.getClass().getMethod("registerExtension", Object.class, Disposable.class);
-                registerMethod.invoke(ep, processor, rootDisposable);
-                debug(COMPONENT, "Registered KotlinPreFormatProcessor");
-            }
-        } catch (ClassNotFoundException e) {
-            skipped(COMPONENT, "KotlinPreFormatProcessor", "class not found");
-        } catch (Exception e) {
-            skipped(COMPONENT, "KotlinPreFormatProcessor", e.getMessage());
-        }
-    }
-
-    private static void tryRegisterKotlinCodeStyleProvider(ExtensionsAreaImpl extensionArea, Disposable rootDisposable) {
-        try {
-            var providerClass = Class.forName("org.jetbrains.kotlin.idea.formatter.KotlinLanguageCodeStyleSettingsProvider");
-            var provider = providerClass.getDeclaredConstructor().newInstance();
-
-            var getEpMethod = extensionArea.getClass().getMethod("getExtensionPointIfRegistered", String.class);
-            var ep = getEpMethod.invoke(extensionArea, "com.intellij.langCodeStyleSettingsProvider");
-            if (ep != null) {
-                var registerMethod = ep.getClass().getMethod("registerExtension", Object.class, Disposable.class);
-                registerMethod.invoke(ep, provider, rootDisposable);
-                debug(COMPONENT, "Registered KotlinLanguageCodeStyleSettingsProvider");
-            }
-        } catch (ClassNotFoundException e) {
-            skipped(COMPONENT, "KotlinLanguageCodeStyleSettingsProvider", "class not found");
-        } catch (Exception e) {
-            skipped(COMPONENT, "KotlinLanguageCodeStyleSettingsProvider", e.getMessage());
-        }
-    }
-
-    private static void tryRegisterElementTypeConverterGeneric(Language language) {
-        try {
-            var convertersClass = Class.forName("com.intellij.platform.syntax.psi.ElementTypeConverters");
-            var getInstance = convertersClass.getDeclaredMethod("getInstance");
-            var languageExtension = getInstance.invoke(null);
-            var addMethod = languageExtension.getClass().getMethod("addExplicitExtension", Language.class, Object.class);
-
-            var factoryClass = Class.forName("com.intellij.platform.syntax.psi.CommonElementTypeConverterFactory");
-            var factoryInstance = factoryClass.getDeclaredConstructor().newInstance();
-            addMethod.invoke(languageExtension, language, factoryInstance);
-        } catch (ClassNotFoundException e) {
-            skipped(COMPONENT, "ElementTypeConverter for " + language.getID(), "IDEA 2025.x API not available");
-        } catch (Exception e) {
-            skipped(COMPONENT, "ElementTypeConverter for " + language.getID(), e.getMessage());
-        }
-    }
 
     private static void tryRegisterSyntaxDefinition(Language language, String className) {
         try {

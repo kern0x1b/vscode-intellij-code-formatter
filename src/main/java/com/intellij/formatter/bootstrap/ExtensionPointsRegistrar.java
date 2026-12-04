@@ -48,6 +48,8 @@ public class ExtensionPointsRegistrar {
     public static void registerApplicationExtensionPoints(ExtensionsAreaImpl area) {
         debug(COMPONENT, "Registering application extension points");
 
+        DescriptorExtensionPoints.registerAll(area, false);
+
         // Code style extension points - required for formatting settings management
         registerSafe(area, "com.intellij.fileIndentOptionsProvider",
                 "com.intellij.psi.codeStyle.FileIndentOptionsProvider");
@@ -88,9 +90,6 @@ public class ExtensionPointsRegistrar {
         registerSafe(area, "com.intellij.smartPointer.anchorProvider",
                 "com.intellij.psi.impl.smartPointers.SmartPointerAnchorProvider");
 
-        // Groovy-specific: inline AST transformations for proper Groovy formatting
-        registerSafe(area, "org.intellij.groovy.inlineASTTransformationSupport",
-                "org.jetbrains.plugins.groovy.transformations.inline.GroovyInlineASTTransformationSupport");
 
         // IDEA 2025.x multiverse support (for multi-context code insight)
         registerSafe(area, "com.intellij.multiverseEnabler",
@@ -118,6 +117,8 @@ public class ExtensionPointsRegistrar {
         debug(COMPONENT, "Registering project extension points");
 
         var projectArea = project.getExtensionArea();
+
+        DescriptorExtensionPoints.registerAll(projectArea, true);
 
         // PSI tree change listeners - notified when PSI structure changes during formatting
         registerSafe(projectArea, "com.intellij.psi.treeChangePreprocessor",

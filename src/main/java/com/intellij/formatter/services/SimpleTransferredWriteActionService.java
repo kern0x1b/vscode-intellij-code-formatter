@@ -16,4 +16,9 @@ public class SimpleTransferredWriteActionService implements TransferredWriteActi
     public void runOnEdtWithTransferredWriteActionAndWait(Runnable runnable) {
         runnable.run();
     }
+
+    @Override
+    public void runOnBackgroundThreadWithTransferredWriteActionAndWait(Runnable runnable) {
+        runnable.run();
+    }
 }

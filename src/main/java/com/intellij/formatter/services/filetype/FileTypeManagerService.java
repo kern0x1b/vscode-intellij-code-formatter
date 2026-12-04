@@ -13,8 +13,6 @@ import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.kotlin.idea.KotlinFileType;
-import org.jetbrains.plugins.groovy.GroovyFileType;
 import org.jetbrains.yaml.YAMLFileType;
 
 import java.util.List;
@@ -26,8 +24,6 @@ import java.util.List;
  * for all supported languages:</p>
  * <ul>
  *     <li>Java (.java)</li>
- *     <li>Kotlin (.kt, .kts, .gradle.kts)</li>
- *     <li>Groovy (.groovy, .gradle)</li>
  *     <li>XML (.xml, .xsd, .xsl, .xslt, .wsdl, .fxml, .pom)</li>
  *     <li>JSON (.json)</li>
  *     <li>YAML (.yaml, .yml)</li>
@@ -55,8 +51,6 @@ public class FileTypeManagerService extends FileTypeManager {
             case "xml", "xsd", "xsl", "xslt", "wsdl", "fxml", "pom" -> XmlFileType.INSTANCE;
             case "html", "htm", "xhtml" -> XmlFileType.INSTANCE;
             case "json" -> JsonFileType.INSTANCE;
-            case "groovy", "gradle" -> GroovyFileType.GROOVY_FILE_TYPE;
-            case "kt", "kts" -> KotlinFileType.INSTANCE;
             case "properties" -> PropertiesFileType.INSTANCE;
             case "yaml", "yml" -> YAMLFileType.YML;
             default -> PlainTextFileType.INSTANCE;
@@ -69,8 +63,6 @@ public class FileTypeManagerService extends FileTypeManager {
             case "JAVA" -> JavaFileType.INSTANCE;
             case "XML", "HTML", "XHTML" -> XmlFileType.INSTANCE;
             case "JSON" -> JsonFileType.INSTANCE;
-            case "Groovy" -> GroovyFileType.GROOVY_FILE_TYPE;
-            case "Kotlin" -> KotlinFileType.INSTANCE;
             case "Properties" -> PropertiesFileType.INSTANCE;
             case "YAML" -> YAMLFileType.YML;
             default -> PlainTextFileType.INSTANCE;
@@ -83,8 +75,6 @@ public class FileTypeManagerService extends FileTypeManager {
                 JavaFileType.INSTANCE,
                 XmlFileType.INSTANCE,
                 JsonFileType.INSTANCE,
-                GroovyFileType.GROOVY_FILE_TYPE,
-                KotlinFileType.INSTANCE,
                 PropertiesFileType.INSTANCE,
                 YAMLFileType.YML,
                 PlainTextFileType.INSTANCE
@@ -121,12 +111,6 @@ public class FileTypeManagerService extends FileTypeManager {
         }
         if (type == JsonFileType.INSTANCE) {
             return new String[]{"json"};
-        }
-        if (type == GroovyFileType.GROOVY_FILE_TYPE) {
-            return new String[]{"groovy", "gradle"};
-        }
-        if (type == KotlinFileType.INSTANCE) {
-            return new String[]{"kt", "kts"};
         }
         if (type == PropertiesFileType.INSTANCE) {
             return new String[]{"properties"};

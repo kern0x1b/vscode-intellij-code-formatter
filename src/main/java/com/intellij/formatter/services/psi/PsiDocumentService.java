@@ -49,14 +49,6 @@ public class PsiDocumentService extends PsiDocumentManagerBase {
     }
 
     @Override
-    protected boolean finishCommitInWriteAction(@NotNull Document document,
-                                                @NotNull List<? extends BooleanRunnable> finishProcessors,
-                                                @NotNull List<? extends BooleanRunnable> reparseInjectedProcessors,
-                                                boolean synchronously) {
-        return true;
-    }
-
-    @Override
     protected DocumentWindow freezeWindow(@NotNull DocumentWindow document) {
         return document;
     }
