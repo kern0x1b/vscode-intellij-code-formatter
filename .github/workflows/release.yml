@@ -7,10 +7,10 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +18,11 @@ jobs:
         run: |
           version="$(sed -n 's/^version=//p' gradle.properties)"
           test "${GITHUB_REF_NAME#v}" = "$version" || { echo "tag $GITHUB_REF_NAME does not match version=$version in gradle.properties" >&2; exit 1; }
+          # the other manifests carry the same version (also checked by a test of the extension)
+          for manifest in vscode-extension/package.json agents/.claude-plugin/plugin.json; do
+              test "$(jq -r .version "$manifest")" = "$version" || { echo "$manifest does not carry version $version" >&2; exit 1; }
+          done
+          test "$(jq -r '.plugins[].version' .claude-plugin/marketplace.json)" = "$version" || { echo ".claude-plugin/marketplace.json does not carry version $version" >&2; exit 1; }
       # Gradle 8.5 cannot run on JDK 25; the build fetches the JDK 25 it needs (toolchain) by itself.
       - uses: actions/setup-java@v4
         with:
@@ -39,14 +44,34 @@ jobs:
           sha256sum "idea-format-$version.tar.gz" > "idea-format-$version.tar.gz.sha256"
           cat "idea-format-$version.tar.gz.sha256" >> "$GITHUB_STEP_SUMMARY"
           ../../packaging/homebrew/render-formula.sh "$version" "$(cut -d' ' -f1 < "idea-format-$version.tar.gz.sha256")" > idea-format.rb
+      - name: Collect the release files
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir dist
+          cp "cli/build/distributions/idea-format-$version.tar.gz" \
+             "cli/build/distributions/idea-format-$version.tar.gz.sha256" \
+             cli/build/distributions/idea-format.rb \
+             cli/build/libs/idea-format.jar \
+             "vscode-extension/intellij-formatter-$version.vsix" dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: dist
+          if-no-files-found: error
+
+  # Only this job can write to the repository: it runs no build or test code, just publishes what the build made.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md" \
-            "cli/build/distributions/idea-format-$version.tar.gz" \
-            "cli/build/distributions/idea-format-$version.tar.gz.sha256" \
-            "cli/build/distributions/idea-format.rb" \
-            "cli/build/libs/idea-format.jar" \
-            "vscode-extension/intellij-formatter-$version.vsix"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md" dist/*

@@ -158,5 +158,17 @@ ln -s "$SCRIPT" "$WORK/idea-format-link"
 err=$(IDEA_FORMAT_JAVA_HOME=/nonexistent "$WORK/idea-format-link" --help 2>&1)
 expect "idea-format: a symlink to the script finds its jar" grep -q "Java not found" <<<"$err"
 
+# 13. Codex "Move to": only the lines the patch changed in the moved file are formatted
+repo=$(new_repo moved)
+printf 'class Old {\n    int  a ;\n    int  b ;\n}\n' >"$repo/Old.java"
+git -C "$repo" add -A && git -C "$repo" commit -qm init
+rm "$repo/Old.java"
+printf 'class Old {\n    int  a ;\n    int  b2 ;\n}\n' >"$repo/New.java"
+patch=$'*** Begin Patch\n*** Update File: Old.java\n*** Move to: New.java\n@@\n-    int  b ;\n+    int  b2 ;\n*** End Patch'
+jq -n --arg cwd "$repo" --arg patch "$patch" '{cwd:$cwd,tool_name:"apply_patch",tool_input:{command:$patch}}' | "$HOOK"
+expect "move: exit 0" test "$?" -eq 0
+expect "move: changed line formatted" contains "$repo/New.java" "    int b2;"
+expect "move: untouched line left alone" contains "$repo/New.java" "    int  a ;"
+
 echo "$passed passed, $failures failed"
 [[ $failures -eq 0 ]]

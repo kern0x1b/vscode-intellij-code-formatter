@@ -150,6 +150,10 @@ public class StandaloneFormatter {
                     text = formatOnce(text, fileName, range, settings);
                 }
             }
+            if (!ranges.isEmpty() && LineText.hasMixedEndings(code)) {
+                // lines outside the formatted ranges keep their own separators
+                return LineText.restoreMixedEndings(code, text);
+            }
             return LineText.convertLineEndings(text, originalLineEnding);
         } catch (FormattingException e) {
             throw e;

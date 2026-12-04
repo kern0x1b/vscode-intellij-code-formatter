@@ -148,4 +148,14 @@ class LineEndingTest {
         System.out.println("  For CRLF text, it would incorrectly calculate offset");
         System.out.println("  treating \\r as a regular character!");
     }
+
+    @Test
+    @DisplayName("a range format keeps the separators of the lines outside the range in a file with mixed endings")
+    void mixedEndingsOutsideTheRangeAreKept() throws Exception {
+        var input = "class A {\r\n    int  a ;\n    int  b ;\r\n    int  c ;\n}\r\n";
+
+        var result = StandaloneFormatter.formatCodeRange(input, "Test.java", 3, 3);
+
+        assertEquals("class A {\r\n    int  a ;\n    int b;\r\n    int  c ;\n}\r\n", result);
+    }
 }
