@@ -223,11 +223,19 @@ class IntelliJFormattingProvider implements
             '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
             '--add-opens', 'java.base/java.io=ALL-UNNAMED',
             '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+            '--add-opens', 'java.desktop/java.awt=ALL-UNNAMED',
+            '--add-opens', 'java.desktop/sun.awt=ALL-UNNAMED',
+            '--add-opens', 'java.desktop/javax.swing=ALL-UNNAMED',
+            '-Djava.awt.headless=true',
             '-jar', jarPath
         ];
 
         if (codeStylePath && fs.existsSync(codeStylePath)) {
             args.push('--style', codeStylePath);
+        } else {
+            // The CLI refuses to format without a style; the editor works on a temp file,
+            // so .editorconfig files next to the real file are not visible to it.
+            args.push('--default-style');
         }
 
         if (startLine !== undefined && endLine !== undefined) {

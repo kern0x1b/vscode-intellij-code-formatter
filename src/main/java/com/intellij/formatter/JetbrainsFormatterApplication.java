@@ -7,7 +7,9 @@ import com.intellij.formatter.cli.FormatterCli;
  */
 public final class JetbrainsFormatterApplication {
 
-    private static final String VERSION = "2025.3.2";
+    /** The IntelliJ build the jar was made from, written into the manifest by the build. */
+    private static final String VERSION = String.valueOf(
+            JetbrainsFormatterApplication.class.getPackage().getImplementationVersion());
 
     private JetbrainsFormatterApplication() {
         // Application entry point - prevent instantiation

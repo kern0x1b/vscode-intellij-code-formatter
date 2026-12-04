@@ -26,7 +26,7 @@ Format your code using IntelliJ IDEA's formatting engine directly in VSCode. Get
 
 ## Requirements
 
-- **Java 21** or higher installed and available in PATH
+- **Java 25** or higher installed and available in PATH
 - The formatter JAR is bundled with this extension
 
 ## Installation
@@ -198,7 +198,7 @@ The JAR is bundled with the extension. If you see this error:
 
 ### "Java not found"
 
-Ensure Java 21+ is installed and in your PATH, or set the path explicitly:
+Ensure Java 25+ is installed and in your PATH, or set the path explicitly:
 
 ```json
 {

@@ -3,10 +3,6 @@ build/
 bin/
 .gradle/
 
-# IntelliJ IDEA JARs (downloaded via gradle setupIde)
-ide/
-.idea-downloads/
-
 # IDE settings
 .idea/
 .vscode/

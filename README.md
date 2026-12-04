@@ -22,8 +22,6 @@ A standalone code formatter that leverages IntelliJ IDEA's powerful formatting e
 | Type       | Extensions                                          |
 |------------|-----------------------------------------------------|
 | Java       | `.java`                                             |
-| Kotlin     | `.kt`, `.kts`, `.gradle.kts`                        |
-| Groovy     | `.groovy`, `.gradle`                                |
 | XML        | `.xml`, `.xsd`, `.xsl`, `.xslt`, `.wsdl`, `.fxml`, `.pom` |
 | HTML       | `.html`, `.htm`, `.xhtml`                           |
 | JSON       | `.json`                                             |
@@ -32,43 +30,66 @@ A standalone code formatter that leverages IntelliJ IDEA's powerful formatting e
 
 ## Requirements
 
-- **Java 21** or higher
-- **Gradle 7.0+** (wrapper included)
+- **Java 25** or higher (IntelliJ 2026.3 classes are Java 25 bytecode)
+- Gradle wrapper included; the build downloads the IntelliJ platform modules from the JetBrains Maven repository
+
+## IntelliJ version
+
+The engine version is one property in `gradle.properties`:
+
+```properties
+intellijBuild=263.8311.190   # IntelliJ IDEA 2026.3.1
+```
+
+The build depends on the platform modules (`com.jetbrains.intellij.platform:*`, `com.jetbrains.intellij.java:*`, ...)
+from `https://www.jetbrains.com/intellij-repository/releases`. No IDE distribution is downloaded.
+To move to a new release change the property and run `./gradlew fatJar test`; the class profile below is
+regenerated automatically.
+
+Kotlin and Groovy are not supported: their formatters are not published as separate platform modules.
 
 ## Quick Start
-
-### 1. Build the Project
 
 ```bash
 git clone https://github.com/kern0x1b/vscode-intellij-code-formatter.git
 cd vscode-intellij-code-formatter
-
-# Download IntelliJ IDEA and build the formatter
-./gradlew build
+./gradlew fatJar            # build/libs/vscode-idea-code-formatter.jar (about 15 MB)
 ```
 
-> **Note**: The first build downloads IntelliJ IDEA Community Edition (~600MB) and extracts the required JARs. Subsequent builds skip this step.
-
-### 2. Format Files
-
-Using the wrapper script:
+### Command line
 
 ```bash
-# Format a single file
-./scripts/idea-format path/to/MyClass.java
+# Format files in place; .editorconfig (ij_* keys) is looked up from each file upwards
+./scripts/idea-format src/A.java src/B.java
 
-# Format only specific lines (1-based)
-./scripts/idea-format --lines 10:25 path/to/MyClass.java
+# Per-file line ranges (1-based)
+./scripts/idea-format Foo.java:10-20,30-35 Bar.java:5-9
 
-# Format with custom code style
-./scripts/idea-format --style my-codestyle.xml path/to/MyClass.java
+# Check only: nothing is written, every difference is printed as file:line, exit code 1 if any
+./scripts/idea-format --check src/A.java
 
-# Format various file types
-./scripts/idea-format path/to/config.xml
-./scripts/idea-format path/to/data.json
-./scripts/idea-format path/to/config.yaml
-./scripts/idea-format path/to/Build.gradle
+# Format / check only the changed lines
+git diff --relative -U0 | ./scripts/idea-format --diff
+git diff --relative -U0 | ./scripts/idea-format --check --diff
+
+# Explicit IntelliJ code style XML (Project.xml or an exported scheme)
+./scripts/idea-format --style my-codestyle.xml src/A.java
 ```
+
+Exit codes: `0` success, `1` `--check` found differences, `2` error (bad arguments, unreadable file or style,
+unsupported file type, no style).
+
+There is no silent fallback: without a style the run fails. A style is either `--style <xml>` or an
+`.editorconfig` section that matches the file. Pass `--default-style` to use IntelliJ's built-in defaults
+explicitly, and `--no-editorconfig` to ignore `.editorconfig` files.
+
+### .editorconfig
+
+Sections are matched by their glob, nested files override parent files, `root = true` stops the search and
+`unset` removes a value. Standard keys (`indent_size`, `tab_width`, `indent_style`, `max_line_length`) apply to
+every language; `ij_<language>_*` and `ij_any_*` keys are applied through IntelliJ's own code style property
+mappers, so they mean what they mean in the IDE. `--verbose` lists `ij_*` keys that no supported language reads.
+When `--style` and `.editorconfig` are both present, `.editorconfig` is applied on top of the XML, as in the IDE.
 
 Or run directly with Java:
 
@@ -77,17 +98,27 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
      --add-opens java.base/java.lang.reflect=ALL-UNNAMED \
      --add-opens java.base/java.io=ALL-UNNAMED \
      --add-opens java.base/java.util=ALL-UNNAMED \
-     -jar build/libs/vscode-idea-code-formatter.jar path/to/MyClass.java
+     --add-opens java.desktop/java.awt=ALL-UNNAMED \
+     --add-opens java.desktop/sun.awt=ALL-UNNAMED \
+     --add-opens java.desktop/javax.swing=ALL-UNNAMED \
+     -Djava.awt.headless=true \
+     -jar build/libs/vscode-idea-code-formatter.jar --check src/A.java
 ```
 
-### Custom Code Style
+## Size
 
-Export your IntelliJ code style and use it:
+`fatJar` packs only the classes a formatting run loads. `./gradlew profileClasses` formats the files in
+`src/profile` (a sample of each language, 55 Java files from intellij-community, line ranges, an XML style) with
+`-Xlog:class+load`; the jar then contains exactly those classes plus the complete language packages
+(PSI, formatting, `java`, `json`, `yaml`, `xml`), so unseen constructs still format. If a new construct fails with
+`NoClassDefFoundError`, add a file using it to `src/profile/corpus` and rebuild.
 
-```bash
-# Export from IntelliJ: Settings > Editor > Code Style > Export > IntelliJ IDEA code style XML
-./scripts/idea-format --style my-codestyle.xml path/to/MyClass.java
-```
+## Tests
+
+`./gradlew test` runs, among others, the reference test: `src/test/resources/reference` holds inputs and the
+output IntelliJ itself produces (fixtures from the intellij-community test data, see its README), with default
+settings and with `ij_*` keys from `.editorconfig`. Other tests check that a missing or broken style fails
+instead of formatting with defaults.
 
 ## Programmatic Usage
 
@@ -101,7 +132,7 @@ import com.intellij.formatter.config.CodeStyleLoader;
 
 public class Example {
     public static void main(String[] args) throws FormattingException, CodeStyleLoadException {
-        // Optional: Load custom code style before formatting
+        // Load a code style first; formatting without one uses IntelliJ's defaults
         CodeStyleLoader.loadFromFile("/path/to/code-style.xml");
 
         // Format Java code
@@ -127,41 +158,29 @@ public class Example {
 
 ### Available Gradle Tasks
 
-| Task           | Description                                  |
-|----------------|----------------------------------------------|
-| `build`        | Build JAR and VSCode extension               |
-| `fatJar`       | Create the fat JAR with all dependencies     |
-| `buildVscode`  | Build VSCode extension only                  |
-| `vscodePackage`| Package VSCode extension as .vsix            |
-| `setupIde`     | Download and extract IntelliJ IDEA           |
-| `cleanIde`     | Remove downloaded IntelliJ IDEA JARs         |
-| `run`          | Run the formatter (use `--args` for options) |
+| Task             | Description                                              |
+|------------------|----------------------------------------------------------|
+| `build`          | Build JAR and VSCode extension                           |
+| `profileClasses` | Record the classes a formatting run loads                |
+| `fatJar`         | Create the slim jar (runs `profileClasses`)              |
+| `test`           | Unit and reference tests                                 |
+| `buildVscode`    | Build VSCode extension only                              |
+| `vscodePackage`  | Package VSCode extension as .vsix                        |
+| `run`            | Run the formatter (use `--args` for options)             |
 
 ### Build Examples
 
 ```bash
-# Full build (JAR + VSCode extension)
-./gradlew build
-
-# Build only the fat JAR
 ./gradlew fatJar
-
-# Download IntelliJ IDEA dependencies only
-./gradlew setupIde
-
-# Run via Gradle
-./gradlew run --args="path/to/MyClass.java"
-./gradlew run --args="--lines 10:25 path/to/MyClass.java"
-
-# Clean downloaded IDE JARs
-./gradlew cleanIde
+./gradlew test
+./gradlew run --args="--check --default-style path/to/MyClass.java"
 ```
 
 ## Project Architecture
 
 ```
 vscode-intellij-code-formatter/
-├── build.gradle.kts              # Build configuration with IDE download tasks
+├── build.gradle.kts              # Build configuration (IntelliJ build property, slim jar)
 ├── src/main/java/
 │   └── com/intellij/formatter/
 │       ├── JetbrainsFormatterApplication.java  # CLI entry point
@@ -170,7 +189,10 @@ vscode-intellij-code-formatter/
 │       │   ├── HeadlessMockApplication.java    # Headless application mock
 │       │   └── SilentLogger.java               # Log suppression
 │       ├── config/
-│       │   └── CodeStyleLoader.java            # Code style XML loading
+│       │   ├── CodeStyleLoader.java            # Code style XML loading
+│       │   ├── EditorConfigFile.java           # .editorconfig lookup and globs
+│       │   └── EditorConfigStyle.java          # ij_* keys to code style settings
+│       ├── cli/                                # Multi-file CLI, --check, --diff
 │       ├── core/
 │       │   ├── StandaloneFormatter.java        # Main formatting API
 │       │   ├── FormattingException.java        # Formatting errors
@@ -185,7 +207,7 @@ vscode-intellij-code-formatter/
 ├── scripts/
 │   └── idea-format                             # Shell wrapper script
 ├── vscode-extension/                           # VSCode extension source
-└── ide/                                        # Downloaded IntelliJ JARs (gitignored)
+└── src/profile/                                # Inputs that decide which classes the jar keeps
 ```
 
 ## How It Works

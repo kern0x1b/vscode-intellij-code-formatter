@@ -185,7 +185,8 @@ tasks.register<Jar>("fatJar") {
     manifest {
         attributes(
             "Main-Class" to "com.intellij.formatter.JetbrainsFormatterApplication",
-            "Multi-Release" to "true"
+            "Multi-Release" to "true",
+            "Implementation-Version" to intellijBuild
         )
     }
 

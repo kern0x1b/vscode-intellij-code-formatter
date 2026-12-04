@@ -9,7 +9,10 @@
 #
 # Options:
 #   -s, --style <path>    Load IntelliJ code style from XML file
+#   --check               Report differences as file:line, write nothing, exit 1 if any
+#   --diff                Format the changed lines read from `git diff -U0` on stdin
 #   --lines <start:end>   Format only specified line range (1-based)
+#   file:10-20,30-35      Per-file line ranges; several files per run
 #   -h, --help            Show help message
 #   -v, --version         Show version information
 #
@@ -29,13 +32,13 @@ fi
 
 # Check Java version
 if ! command -v java &> /dev/null; then
-    echo "Error: Java not found. Please install Java 21 or later." >&2
+    echo "Error: Java not found. Please install Java 25 or later." >&2
     exit 1
 fi
 
 JAVA_VERSION=$(java -version 2>&1 | head -n1 | cut -d'"' -f2 | cut -d'.' -f1)
-if [[ "$JAVA_VERSION" -lt 21 ]]; then
-    echo "Error: Java 21 or later required. Found: Java $JAVA_VERSION" >&2
+if [[ "$JAVA_VERSION" -lt 25 ]]; then
+    echo "Error: Java 25 or later required. Found: Java $JAVA_VERSION" >&2
     exit 1
 fi
 

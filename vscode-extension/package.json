@@ -44,7 +44,7 @@
                 "intellijFormatter.javaPath": {
                     "type": "string",
                     "default": "java",
-                    "description": "Path to Java executable (Java 21+ required)"
+                    "description": "Path to Java executable (Java 25+ required)"
                 },
                 "intellijFormatter.codeStylePath": {
                     "type": "string",

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Engine is IntelliJ IDEA 2026.3.1 (build 263.8311.190), set by the single `intellijBuild` property and resolved
+  from the JetBrains Maven repository instead of a downloaded IDE distribution.
+- The jar holds only the classes a formatting run loads (about 15 MB instead of 165 MB).
+- Java 25 is required.
+- Without a style the CLI fails instead of formatting with defaults; `--default-style` opts in explicitly.
+
+### Added
+- Several files per run, per-file line ranges (`File.java:10-20,30-35`), `--check` (prints `file:line`, exit 1),
+  `--diff` (changed lines from `git diff -U0`).
+- `.editorconfig` support with `ij_*` keys, looked up from each file upwards.
+- Reference tests against output produced by IntelliJ; tests for broken or missing styles.
+
+### Removed
+- Kotlin and Groovy formatting (no separately published platform modules).
+
 ## [2025.3.2] - 2026-02-05
 
 ### Fixed
