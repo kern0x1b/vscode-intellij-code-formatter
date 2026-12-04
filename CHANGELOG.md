@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2026.3.1] - 2026-12-04
+
 ### Changed
 - Engine is IntelliJ IDEA 2026.3.1 (build 263.8311.190), set by the single `intellijBuild` property and resolved
   from the JetBrains Maven repository instead of a downloaded IDE distribution.
@@ -17,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Several files per run, per-file line ranges (`File.java:10-20,30-35`), `--check` (prints `file:line`, exit 1),
   `--diff` (changed lines from `git diff -U0`).
+- `--editorconfig-for <path>`: look up `.editorconfig` from another path (the VS Code extension formats a temporary copy).
 - `.editorconfig` support with `ij_*` keys, looked up from each file upwards.
 - Reference tests against output produced by IntelliJ; tests for broken or missing styles.
 

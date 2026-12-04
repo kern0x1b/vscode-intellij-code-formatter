@@ -121,7 +121,7 @@ class IntelliJFormattingProvider implements
         }
 
         try {
-            const formatted = await this.formatCode(document.getText(), document.languageId);
+            const formatted = await this.formatCode(document.getText(), document.languageId, document.uri);
             if (formatted !== null && formatted !== document.getText()) {
                 const fullRange = new vscode.Range(
                     document.positionAt(0),
@@ -153,6 +153,7 @@ class IntelliJFormattingProvider implements
             const formatted = await this.formatCode(
                 document.getText(),
                 document.languageId,
+                document.uri,
                 startLine,
                 endLine
             );
@@ -174,6 +175,7 @@ class IntelliJFormattingProvider implements
     private async formatCode(
         code: string,
         languageId: string,
+        uri: vscode.Uri,
         startLine?: number,
         endLine?: number
     ): Promise<string | null> {
@@ -189,7 +191,7 @@ class IntelliJFormattingProvider implements
         const tempFile = this.createTempFile(code, languageId);
 
         try {
-            const args = this.buildJavaArgs(jarPath, tempFile, codeStylePath, startLine, endLine);
+            const args = this.buildJavaArgs(jarPath, tempFile, uri, codeStylePath, startLine, endLine);
 
             const result = await this.executeJava(javaPath, args);
 
@@ -214,6 +216,7 @@ class IntelliJFormattingProvider implements
     private buildJavaArgs(
         jarPath: string,
         filePath: string,
+        uri: vscode.Uri,
         codeStylePath?: string,
         startLine?: number,
         endLine?: number
@@ -230,11 +233,15 @@ class IntelliJFormattingProvider implements
             '-jar', jarPath
         ];
 
+        // The editor formats a temporary copy; .editorconfig files must be found from the real file's location.
+        if (uri.scheme === 'file') {
+            args.push('--editorconfig-for', uri.fsPath);
+        }
+
         if (codeStylePath && fs.existsSync(codeStylePath)) {
             args.push('--style', codeStylePath);
         } else {
-            // The CLI refuses to format without a style; the editor works on a temp file,
-            // so .editorconfig files next to the real file are not visible to it.
+            // The CLI refuses to format without a style; this applies only when no .editorconfig section matches.
             args.push('--default-style');
         }
 

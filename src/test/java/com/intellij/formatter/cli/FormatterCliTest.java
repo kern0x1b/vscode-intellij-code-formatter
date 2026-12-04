@@ -86,6 +86,21 @@ class FormatterCliTest {
     }
 
     @Test
+    @DisplayName("--editorconfig-for takes the .editorconfig of another path, so a temp copy is styled like the real file")
+    void editorconfigLookupUsesGivenPath() throws IOException {
+        var projectDir = Files.createDirectory(workDir.resolve("project"));
+        var scratchDir = Files.createDirectory(workDir.resolve("scratch"));
+        Files.writeString(projectDir.resolve(".editorconfig"), "root = true\n[*.java]\nindent_style = space\nindent_size = 2\n");
+        var realFile = projectDir.resolve("A.java");
+        var tempCopy = Files.writeString(scratchDir.resolve("A.java"), UGLY);
+
+        assertEquals(FormatterCli.EXIT_ERROR, run(tempCopy.toString()));
+        assertEquals(0, run("--editorconfig-for", realFile.toString(), tempCopy.toString()), stderr.toString());
+
+        assertTrue(Files.readString(tempCopy).contains("\n  "), Files.readString(tempCopy));
+    }
+
+    @Test
     @DisplayName("no style at all fails and leaves the file untouched")
     void missingStyleFailsInsteadOfFormattingWithDefaults() throws IOException {
         var file = Files.writeString(workDir.resolve("A.java"), UGLY);

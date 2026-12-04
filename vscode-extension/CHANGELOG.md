@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2026.3.1] - 2026-12-04
+
+### Changed
+- Engine is IntelliJ IDEA 2026.3.1; the bundled jar is the slim one (about 15 MB instead of 165 MB).
+- Java 25 is required.
+
+### Added
+- `.editorconfig` files next to the real file are applied (`ij_*` keys included).
+
+### Fixed
+- The editor formats a temporary copy, which hid `.editorconfig` files next to the real file.
+
+### Removed
+- Kotlin and Groovy formatting (no separately published platform modules).
+
 ## [2025.3.2] - 2026-02-05
 
 ### Fixed

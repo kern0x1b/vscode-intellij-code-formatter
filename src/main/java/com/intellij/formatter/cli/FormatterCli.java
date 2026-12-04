@@ -46,6 +46,7 @@ public final class FormatterCli {
     private boolean verbose;
     private boolean diffFromStdin;
     private String stylePath;
+    private Path editorConfigLookupFile;
     private LineRange defaultRange;
     private final Map<Path, List<LineRange>> targets = new LinkedHashMap<>();
     private final List<Path> explicitFiles = new ArrayList<>();
@@ -110,7 +111,7 @@ public final class FormatterCli {
         FormatterBootstrap.ensureLanguageRegistered(fileName);
         var settings = CodeStyleLoader.currentSettings();
         if (useEditorConfig) {
-            var styled = EditorConfigStyle.apply(settings, file.toAbsolutePath());
+            var styled = EditorConfigStyle.apply(settings, (editorConfigLookupFile != null ? editorConfigLookupFile : file).toAbsolutePath());
             if (styled.properties().isEmpty() && !CodeStyleLoader.isLoaded() && !allowDefaultStyle) {
                 throw new CodeStyleLoadException("no code style: no .editorconfig section matches this file and "
                         + "no --style was given (pass --default-style to use IntelliJ's defaults)");
@@ -160,6 +161,7 @@ public final class FormatterCli {
                 case "--verbose" -> verbose = true;
                 case "--diff" -> diffFromStdin = true;
                 case "--style", "-s" -> stylePath = requireValue(args, ++i, arg);
+                case "--editorconfig-for" -> editorConfigLookupFile = Path.of(requireValue(args, ++i, arg));
                 case "--lines" -> {
                     var parts = requireValue(args, ++i, arg).split(":");
                     if (parts.length != 2) {
@@ -189,6 +191,9 @@ public final class FormatterCli {
                     });
                 }
             }
+        }
+        if (editorConfigLookupFile != null && targets.size() != 1) {
+            throw new IllegalArgumentException("--editorconfig-for needs exactly one file to format");
         }
         for (var file : targets.keySet()) {
             if (LanguageExtensionsRegistrar.getLanguageGroupForFile(file.getFileName().toString()) == null) {

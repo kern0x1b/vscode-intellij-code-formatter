@@ -81,7 +81,8 @@ unsupported file type, no style).
 
 There is no silent fallback: without a style the run fails. A style is either `--style <xml>` or an
 `.editorconfig` section that matches the file. Pass `--default-style` to use IntelliJ's built-in defaults
-explicitly, and `--no-editorconfig` to ignore `.editorconfig` files.
+explicitly, and `--no-editorconfig` to ignore `.editorconfig` files. `--editorconfig-for <path>` searches
+`.editorconfig` upwards from another path, for a temporary copy of a real file (one file per run).
 
 ### .editorconfig
 

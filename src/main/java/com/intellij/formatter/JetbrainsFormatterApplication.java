@@ -60,6 +60,8 @@ public final class JetbrainsFormatterApplication {
         System.out.println("                        changed lines of the files in it (unsupported types are skipped)");
         System.out.println("    -s, --style <path>  IntelliJ code style XML (Project.xml or an exported scheme)");
         System.out.println("    --no-editorconfig   Ignore .editorconfig files");
+        System.out.println("    --editorconfig-for <path>  Search .editorconfig upwards from <path> instead of the file");
+        System.out.println("                        (for a temporary copy of a real file; needs exactly one file)");
         System.out.println("    --default-style     Allow IntelliJ's default style when neither --style nor a");
         System.out.println("                        matching .editorconfig section is found (otherwise an error)");
         System.out.println("    --lines <start:end> Line range for every file argument without its own range");
