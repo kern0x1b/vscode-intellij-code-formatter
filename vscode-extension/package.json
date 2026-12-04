@@ -132,7 +132,7 @@
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
         "lint": "eslint src",
-        "test": "node --test out/test/",
+        "test": "node --test \"out/test/*.test.js\"",
         "package": "vsce package",
         "test:integration": "npm run compile && npm run integration",
         "integration": "node out/integration/runTests.js"
