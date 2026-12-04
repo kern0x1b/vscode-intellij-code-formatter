@@ -1,0 +1,10 @@
+a:   1
+list:
+    - x
+    -   y: 2
+        z: [1,2,3]
+map: {k: v,  k2: v2}
+text: |
+    block
+    text
+# comment

@@ -1,27 +1,23 @@
-# Gradle build
-build/
-bin/
+# Gradle
 .gradle/
+build/
 
-# IDE settings
-.idea/
-.vscode/
-*.iml
-
-# VSCode extension build artifacts
+# Extension build output (the jar and LICENSE are copied in by Gradle)
 vscode-extension/node_modules/
 vscode-extension/out/
 vscode-extension/formatter/
+vscode-extension/LICENSE
 vscode-extension/*.vsix
 
-# Backup folder
-backup/
-
-# OS files
+# IDE and OS
+.idea/
+.vscode/
+*.iml
 .DS_Store
 Thumbs.db
 
 # Logs
 *.log
 
-.claude
+# Local assistant state
+.claude/

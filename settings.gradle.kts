@@ -1,1 +1,3 @@
-rootProject.name = "vscode-idea-code-formatter"
+rootProject.name = "idea-format"
+
+include("cli", "vscode-extension", "agents")

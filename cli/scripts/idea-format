@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#
+# idea-format - IntelliJ IDEA code formatter command line.
+#
+# Starts the slim jar with the JVM flags it needs. Everything after the script name is passed on,
+# so `idea-format --help` lists the options (--check, --diff, --style, file:10-20, ...).
+#
+# Jar lookup: $IDEA_FORMAT_JAR, then idea-format.jar next to this script's directory
+# (an installed copy: <prefix>/libexec/idea-format.jar), then build/libs/idea-format.jar of a source checkout.
+# Java 25 or newer: $IDEA_FORMAT_JAVA_HOME if set, otherwise `java` from PATH.
+#
+# Keep the JVM flags in sync with runtimeJvmFlags in build.gradle.kts and vscode-extension/src/formatterProcess.ts.
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+JAR_PATH="${IDEA_FORMAT_JAR:-}"
+if [[ -z "$JAR_PATH" ]]; then
+    for candidate in "$PROJECT_DIR/libexec/idea-format.jar" "$SCRIPT_DIR/idea-format.jar" "$PROJECT_DIR/build/libs/idea-format.jar"; do
+        if [[ -f "$candidate" ]]; then
+            JAR_PATH="$candidate"
+            break
+        fi
+    done
+fi
+
+# Check if JAR exists
+if [[ -z "$JAR_PATH" || ! -f "$JAR_PATH" ]]; then
+    echo "Error: idea-format.jar not found (set IDEA_FORMAT_JAR, or build it: ./gradlew :cli:fatJar)." >&2
+    exit 1
+fi
+
+# Check Java version
+JAVA_BIN=java
+if [[ -n "${IDEA_FORMAT_JAVA_HOME:-}" ]]; then
+    JAVA_BIN="$IDEA_FORMAT_JAVA_HOME/bin/java"
+fi
+if ! command -v "$JAVA_BIN" &> /dev/null; then
+    echo "Error: Java not found. Install Java 25 or later, or set IDEA_FORMAT_JAVA_HOME." >&2
+    exit 1
+fi
+
+JAVA_VERSION=$("$JAVA_BIN" -version 2>&1 | head -n1 | cut -d'"' -f2 | cut -d'.' -f1)
+if [[ ! "$JAVA_VERSION" =~ ^[0-9]+$ || "$JAVA_VERSION" -lt 25 ]]; then
+    echo "Error: Java 25 or later required. Found: ${JAVA_VERSION:-unknown}" >&2
+    exit 1
+fi
+
+# Run the formatter with required JVM options
+exec "$JAVA_BIN" \
+    --add-opens java.base/java.lang=ALL-UNNAMED \
+    --add-opens java.base/java.lang.reflect=ALL-UNNAMED \
+    --add-opens java.base/java.io=ALL-UNNAMED \
+    --add-opens java.base/java.util=ALL-UNNAMED \
+    --add-opens java.base/java.util.concurrent=ALL-UNNAMED \
+    --add-opens java.desktop/sun.awt=ALL-UNNAMED \
+    --add-opens java.desktop/java.awt=ALL-UNNAMED \
+    --add-opens java.desktop/javax.swing=ALL-UNNAMED \
+    -Djava.awt.headless=true \
+    -jar "$JAR_PATH" \
+    "$@"
