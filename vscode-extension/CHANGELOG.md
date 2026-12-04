@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Kotlin, Groovy and Gradle files are no longer offered to the formatter (it rejects them, which showed an error
+  on every format and took the default-formatter slot from other extensions). Their language settings and the
+  unused `intellijFormatter.formatOnSave` setting are removed.
+- A JVM that is killed is reported as a failure instead of a silent success.
+- Each run uses a private temporary directory.
+- `java.util.concurrent` is opened for the JVM, as in the command line tool.
+
+### Changed
+- README rewritten; Marketplace description, keywords and links updated.
+
 ## [2026.3.1] - 2026-12-04
 
 ### Changed

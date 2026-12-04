@@ -1,240 +1,88 @@
-# IntelliJ Code Formatter for VSCode
+# IntelliJ Code Formatter for VS Code
 
-Format your code using IntelliJ IDEA's formatting engine directly in VSCode. Get the same high-quality formatting as IntelliJ IDEA without leaving your favorite editor.
+Format code with IntelliJ IDEA's own formatter, without IDE. Your `.editorconfig` (including `ij_*` keys) and
+IntelliJ code style give the result IntelliJ would write.
 
 ## Features
 
-- **Multiple Languages**: Format Java, Kotlin, Groovy, XML, HTML, JSON, YAML, and Properties files
-- **Identical Results**: Uses IntelliJ IDEA's native formatting engine
-- **Custom Code Styles**: Import your IntelliJ code style settings (XML export)
-- **Flexible Formatting**: Format entire documents or just selections
-- **Per-Language Control**: Enable/disable formatting for specific languages
-- **Format on Save**: Optional automatic formatting when saving files
-
-## Supported Languages
-
-| Language   | File Extensions                              | Default |
-|------------|----------------------------------------------|---------|
-| Java       | `.java`                                      | Enabled |
-| Kotlin     | `.kt`, `.kts`, `.gradle.kts`                 | Enabled |
-| Groovy     | `.groovy`, `.gradle`                         | Enabled |
-| XML        | `.xml`, `.xsd`, `.xsl`, `.wsdl`, `.fxml`     | Enabled |
-| HTML       | `.html`, `.htm`, `.xhtml`                    | Enabled |
-| JSON       | `.json`                                      | Enabled |
-| YAML       | `.yaml`, `.yml`                              | Enabled |
-| Properties | `.properties`                                | Enabled |
+- **Java, XML, HTML, JSON, YAML and `.properties`**, document or selection
+- **`.editorconfig` first**: found from the real file, with `ij_*` keys mapped by IntelliJ's own code style mappers
+- **IntelliJ code style XML** (`Project.xml` or an exported scheme) where no `.editorconfig` section matches
+- **Per-language switches**, default formatter registration for all supported languages
+- Everything runs locally; the formatter jar (about 15 MB) is bundled
 
 ## Requirements
 
-- **Java 25** or higher installed and available in PATH
-- The formatter JAR is bundled with this extension
+**Java 25 or newer.** If `java` on your PATH is older, set `intellijFormatter.javaPath` to a JDK 25.
 
-## Installation
+## Install
 
-### From VSIX File
+From the Marketplace: search for **IntelliJ Code Formatter**, or
 
 ```bash
-code --install-extension intellij-formatter-2025.3.2.vsix
+code --install-extension OleksandrHavrysh.intellij-formatter
 ```
 
-### From Source
+From a `.vsix` (GitHub releases, or built with `./gradlew build` in the
+[repository](https://github.com/kern0x1b/vscode-intellij-code-formatter)):
 
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd vscode-idea-code-formatter
-
-# Build the extension
-./gradlew build
-
-# Install
-code --install-extension vscode-extension/intellij-formatter-2025.3.2.vsix
+code --install-extension intellij-formatter-<version>.vsix
 ```
 
 ## Usage
 
-### Format Document
+- **Format Document**: `Shift+Alt+F` (`Shift+Option+F` on Mac), the context menu, or the command palette.
+  `Ctrl+Alt+L` (`Cmd+Alt+L`) runs *Format Document with IntelliJ*.
+- **Format Selection**: select lines, `Ctrl+K Ctrl+F` (`Cmd+K Cmd+F`). Whole lines are formatted.
+- **Format on save**: use VS Code's own `editor.formatOnSave` (add `"editor.formatOnSaveMode": "modifications"` to
+  format only changed lines).
 
-1. Open a supported file (Java, Groovy, XML, JSON, YAML, etc.)
-2. Use one of the following methods:
-   - Press `Shift+Alt+F` (Windows/Linux) or `Shift+Option+F` (Mac)
-   - Right-click and select "Format Document"
-   - Open Command Palette (`Ctrl+Shift+P`) and run "Format Document"
-
-### Format Selection
-
-1. Select the code you want to format
-2. Use one of the following methods:
-   - Press `Ctrl+K Ctrl+F` (Windows/Linux) or `Cmd+K Cmd+F` (Mac)
-   - Right-click and select "Format Selection"
-   - Open Command Palette and run "Format Selection"
-
-### Set as Default Formatter
-
-Add to your `settings.json` to make IntelliJ Formatter the default for specific languages:
+The extension registers itself as the default formatter for the supported languages. If another formatter wins, pick
+this one with *Format Document With...* or set it explicitly:
 
 ```json
 {
-  "[java]": {
-    "editor.defaultFormatter": "idea-formatter.intellij-formatter"
-  },
-  "[kotlin]": {
-    "editor.defaultFormatter": "idea-formatter.intellij-formatter"
-  },
-  "[groovy]": {
-    "editor.defaultFormatter": "idea-formatter.intellij-formatter"
-  },
-  "[xml]": {
-    "editor.defaultFormatter": "idea-formatter.intellij-formatter"
-  }
+  "[java]": { "editor.defaultFormatter": "OleksandrHavrysh.intellij-formatter", "editor.formatOnSave": true }
 }
 ```
 
-## Configuration
+## Style
 
-### Global Settings
+1. A matching `.editorconfig` section: `indent_size`, `indent_style`, `max_line_length` and `ij_<language>_*` keys.
+   Files are searched upwards from the document; `root = true` stops the search.
+2. `intellijFormatter.codeStylePath`: an IntelliJ code style XML, the base the `.editorconfig` is applied over.
+   Export it in IntelliJ: *Settings > Editor > Code Style > gear icon > Export > IntelliJ IDEA code style XML*.
+3. Neither: IntelliJ's built-in defaults.
 
-| Setting                           | Description                         | Default     |
-|-----------------------------------|-------------------------------------|-------------|
-| `intellijFormatter.enabled`       | Enable the formatter globally       | `true`      |
-| `intellijFormatter.formatOnSave`  | Format files automatically on save  | `false`     |
-| `intellijFormatter.javaPath`      | Path to Java executable             | `java`      |
-| `intellijFormatter.codeStylePath` | Path to IntelliJ code style XML     | (none)      |
+## Settings
 
-### Per-Language Settings
-
-| Setting                               | Description          | Default |
-|---------------------------------------|----------------------|---------|
-| `intellijFormatter.languages.java`    | Enable for Java      | `true`  |
-| `intellijFormatter.languages.kotlin`  | Enable for Kotlin    | `true`  |
-| `intellijFormatter.languages.groovy`  | Enable for Groovy    | `true`  |
-| `intellijFormatter.languages.gradle`  | Enable for Gradle    | `true`  |
-| `intellijFormatter.languages.xml`     | Enable for XML       | `true`  |
-| `intellijFormatter.languages.html`    | Enable for HTML      | `true`  |
-| `intellijFormatter.languages.json`    | Enable for JSON      | `true`  |
-| `intellijFormatter.languages.yaml`    | Enable for YAML      | `true`  |
-| `intellijFormatter.languages.properties` | Enable for Properties | `true` |
-
-### Example Configuration
-
-```json
-{
-  // Enable the formatter
-  "intellijFormatter.enabled": true,
-
-  // Use custom IntelliJ code style
-  "intellijFormatter.codeStylePath": "/path/to/your-code-style.xml",
-
-  // Enable format on save
-  "intellijFormatter.formatOnSave": true,
-
-  // Language-specific settings
-  "intellijFormatter.languages.java": true,
-  "intellijFormatter.languages.kotlin": true,
-  "intellijFormatter.languages.groovy": true,
-  "intellijFormatter.languages.gradle": true,
-  "intellijFormatter.languages.xml": true,
-  "intellijFormatter.languages.html": true,
-  "intellijFormatter.languages.json": false,  // Disable for JSON
-  "intellijFormatter.languages.yaml": true,
-  "intellijFormatter.languages.properties": true,
-
-  // Set as default formatter for specific languages
-  "[java]": {
-    "editor.defaultFormatter": "idea-formatter.intellij-formatter",
-    "editor.formatOnSave": true
-  }
-}
-```
-
-## Using Custom Code Style
-
-### Export from IntelliJ IDEA
-
-1. Open IntelliJ IDEA
-2. Go to **Settings** (or **Preferences** on Mac)
-3. Navigate to **Editor > Code Style**
-4. Click the gear icon next to the scheme dropdown
-5. Select **Export > IntelliJ IDEA code style XML**
-6. Save the file
-
-### Configure in VSCode
-
-Add the path to your exported code style in settings:
-
-```json
-{
-  "intellijFormatter.codeStylePath": "/path/to/your-code-style.xml"
-}
-```
-
-Or use workspace-relative path:
-
-```json
-{
-  "intellijFormatter.codeStylePath": "${workspaceFolder}/.idea/codeStyles/Project.xml"
-}
-```
-
-## Commands
-
-| Command                           | Description                    |
-|-----------------------------------|--------------------------------|
-| Format Document with IntelliJ     | Format the entire document     |
-| Format Selection with IntelliJ    | Format selected code           |
+| Setting | Default | Description |
+|---|---|---|
+| `intellijFormatter.enabled` | `true` | Enable the formatter |
+| `intellijFormatter.javaPath` | `java` | Java executable (Java 25 or newer) |
+| `intellijFormatter.codeStylePath` | empty | IntelliJ code style XML |
+| `intellijFormatter.languages.java` | `true` | Format Java |
+| `intellijFormatter.languages.xml` | `true` | Format XML |
+| `intellijFormatter.languages.html` | `true` | Format HTML |
+| `intellijFormatter.languages.json` | `true` | Format JSON |
+| `intellijFormatter.languages.yaml` | `true` | Format YAML |
+| `intellijFormatter.languages.properties` | `true` | Format `.properties` |
 
 ## Troubleshooting
 
-### "Formatter JAR not found"
+- **"java: command not found" or "Java 25 or later required"**: set `intellijFormatter.javaPath`.
+- **Nothing happens**: open *View > Output > IntelliJ Formatter*; errors are listed there and shown as a message.
+- **Output differs from IntelliJ**: check that the `.editorconfig` (or the style XML) is the one the IDE uses.
+  The `ij_*` keys are what IntelliJ itself writes to `.editorconfig`.
+- Every format starts a JVM (about a second); there is no background process.
 
-The JAR is bundled with the extension. If you see this error:
-1. Check that the extension installed correctly
-2. Or manually set the JAR path:
-   ```json
-   {
-     "intellijFormatter.jarPath": "/path/to/vscode-idea-code-formatter.jar"
-   }
-   ```
+## Not supported
 
-### "Java not found"
+Kotlin, Groovy and Gradle files: their formatters are not part of the standalone IntelliJ platform modules.
 
-Ensure Java 25+ is installed and in your PATH, or set the path explicitly:
+## Links
 
-```json
-{
-  "intellijFormatter.javaPath": "/path/to/java"
-}
-```
-
-### Formatting is Slow
-
-The first format operation may take 2-3 seconds as the JVM starts. Subsequent operations are faster due to process caching.
-
-### Incorrect Formatting
-
-1. Ensure you're using a compatible IntelliJ code style XML
-2. Check the Output panel (View > Output, select "IntelliJ Formatter") for errors
-3. Try re-exporting your code style from IntelliJ IDEA
-
-### View Logs
-
-1. Open the Output panel: **View > Output**
-2. Select "IntelliJ Formatter" from the dropdown
-3. Review logs for errors or warnings
-
-## Known Limitations
-
-- First format operation has JVM startup latency (~2-3s)
-- Some advanced IntelliJ-specific code style options may not be supported
-
-## Feedback and Issues
-
-Report issues and feature requests on [GitHub](https://github.com/kern0x1b/vscode-intellij-code-formatter/issues).
-
-## License
-
-MIT License
-
-## Acknowledgments
-
-Built using [IntelliJ IDEA Community Edition](https://www.jetbrains.com/idea/) by JetBrains.
+[Command line and AI agent integrations](https://github.com/kern0x1b/vscode-intellij-code-formatter) ·
+[Issues](https://github.com/kern0x1b/vscode-intellij-code-formatter/issues) · MIT License ·
+built on [IntelliJ IDEA Community Edition](https://www.jetbrains.com/idea/) by JetBrains.

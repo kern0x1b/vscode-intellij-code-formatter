@@ -1,35 +1,34 @@
 {
     "name": "intellij-formatter",
     "displayName": "IntelliJ Code Formatter",
-    "description": "Format code using IntelliJ IDEA's formatting engine",
+    "description": "Format Java, XML, HTML, JSON, YAML and .properties files with IntelliJ IDEA's own formatter: your .editorconfig and code style, no IDE required.",
     "version": "2026.3.1",
     "publisher": "OleksandrHavrysh",
     "icon": "icon.png",
     "engines": {
-        "vscode": "^1.80.0"
+        "vscode": "^1.80.0",
+        "node": ">=20"
     },
     "categories": [
         "Formatters"
     ],
     "keywords": [
         "formatter",
+        "format",
         "intellij",
+        "idea",
+        "jetbrains",
+        "editorconfig",
         "java",
-        "kotlin",
-        "groovy",
-        "gradle",
         "xml",
         "html",
         "json",
         "yaml",
-        "properties"
+        "properties",
+        "code style"
     ],
     "activationEvents": [
         "onLanguage:java",
-        "onLanguage:kotlin",
-        "onLanguage:groovy",
-        "onLanguage:gradle",
-        "onLanguage:gradle-kotlin-dsl",
         "onLanguage:xml",
         "onLanguage:html",
         "onLanguage:json",
@@ -41,70 +40,50 @@
         "configuration": {
             "title": "IntelliJ Formatter",
             "properties": {
+                "intellijFormatter.enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Enable the formatter."
+                },
                 "intellijFormatter.javaPath": {
                     "type": "string",
                     "default": "java",
-                    "description": "Path to Java executable (Java 25+ required)"
+                    "description": "Path to the Java executable (Java 25 or newer)."
                 },
                 "intellijFormatter.codeStylePath": {
                     "type": "string",
                     "default": "",
-                    "description": "Path to IntelliJ code style XML file"
-                },
-                "intellijFormatter.enabled": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Enable IntelliJ formatter globally"
-                },
-                "intellijFormatter.formatOnSave": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "Format files on save (use VSCode's editor.formatOnSave instead)"
+                    "description": "IntelliJ code style XML (Project.xml or an exported scheme). Used where no .editorconfig section matches the file; .editorconfig is applied on top of it."
                 },
                 "intellijFormatter.languages.java": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Enable formatting for Java files"
-                },
-                "intellijFormatter.languages.kotlin": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Enable formatting for Kotlin files"
-                },
-                "intellijFormatter.languages.groovy": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Enable formatting for Groovy files"
-                },
-                "intellijFormatter.languages.gradle": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Enable formatting for Gradle files (.gradle, .gradle.kts)"
+                    "description": "Format Java files."
                 },
                 "intellijFormatter.languages.xml": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Enable formatting for XML files"
+                    "description": "Format XML files."
                 },
                 "intellijFormatter.languages.html": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Enable formatting for HTML files"
+                    "description": "Format HTML files."
                 },
                 "intellijFormatter.languages.json": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Enable formatting for JSON files"
+                    "description": "Format JSON files."
                 },
                 "intellijFormatter.languages.yaml": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Enable formatting for YAML files"
+                    "description": "Format YAML files."
                 },
                 "intellijFormatter.languages.properties": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Enable formatting for Properties files"
+                    "description": "Format .properties files."
                 }
             }
         },
@@ -130,18 +109,6 @@
             "[java]": {
                 "editor.defaultFormatter": "OleksandrHavrysh.intellij-formatter"
             },
-            "[kotlin]": {
-                "editor.defaultFormatter": "OleksandrHavrysh.intellij-formatter"
-            },
-            "[groovy]": {
-                "editor.defaultFormatter": "OleksandrHavrysh.intellij-formatter"
-            },
-            "[gradle]": {
-                "editor.defaultFormatter": "OleksandrHavrysh.intellij-formatter"
-            },
-            "[gradle-kotlin-dsl]": {
-                "editor.defaultFormatter": "OleksandrHavrysh.intellij-formatter"
-            },
             "[xml]": {
                 "editor.defaultFormatter": "OleksandrHavrysh.intellij-formatter"
             },
@@ -163,8 +130,8 @@
         "vscode:prepublish": "npm run compile",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
-        "pretest": "npm run compile",
         "lint": "eslint src --ext ts",
+        "test": "node --test out/test/",
         "package": "vsce package"
     },
     "devDependencies": {
@@ -178,7 +145,16 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/kern0x1b/vscode-intellij-code-formatter"
+        "url": "https://github.com/kern0x1b/vscode-intellij-code-formatter.git",
+        "directory": "vscode-extension"
+    },
+    "homepage": "https://github.com/kern0x1b/vscode-intellij-code-formatter#readme",
+    "bugs": {
+        "url": "https://github.com/kern0x1b/vscode-intellij-code-formatter/issues"
+    },
+    "galleryBanner": {
+        "color": "#1e1e1e",
+        "theme": "dark"
     },
     "license": "MIT"
 }
