@@ -11,11 +11,6 @@ export IDEA_FORMAT_BIN="$ROOT/cli/scripts/idea-format"
 
 # The pre-commit test calls idea-format directly, so a JDK 25 must be reachable: CI has it on PATH,
 # a developer machine may only have the one Gradle downloaded.
-if [[ -z "${IDEA_FORMAT_JAVA_HOME:-}" ]] && [[ "$(java -version 2>&1 | grep -m1 ' version "' | cut -d'"' -f2 | cut -d. -f1)" -lt 25 ]]; then
-    for candidate in "$HOME"/.gradle/jdks/*25*/*/Contents/Home "$HOME"/.gradle/jdks/*25*/*; do
-        [[ -x "$candidate/bin/java" ]] && { export IDEA_FORMAT_JAVA_HOME="$candidate"; break; }
-    done
-fi
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
