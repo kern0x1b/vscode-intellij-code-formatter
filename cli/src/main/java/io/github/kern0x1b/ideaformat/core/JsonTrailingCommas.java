@@ -27,8 +27,11 @@ final class JsonTrailingCommas {
     private JsonTrailingCommas() {
     }
 
-    /** @return the text of {@code file} without the commas that stand between the last value and the closing bracket */
-    static @NotNull String remove(@NotNull PsiFile file) {
+    /**
+     * @param lines the 1-based lines being formatted; commas on other lines stay ({@code null}: every line)
+     * @return the text of {@code file} without the commas that stand between the last value and the closing bracket
+     */
+    static @NotNull String remove(@NotNull PsiFile file, @Nullable StandaloneFormatter.LineRange lines) {
         var commas = new ArrayList<TextRange>();
         file.accept(new JsonRecursiveElementVisitor() {
             @Override
@@ -52,6 +55,13 @@ final class JsonTrailingCommas {
             }
         });
         var text = new StringBuilder(file.getText());
+        if (lines != null) {
+            var original = file.getText();
+            commas.removeIf(comma -> {
+                var line = 1 + (int) original.substring(0, comma.getStartOffset()).chars().filter(c -> c == '\n').count();
+                return line < lines.start() || line > lines.end();
+            });
+        }
         commas.sort(Comparator.comparingInt(TextRange::getStartOffset).reversed());
         for (var comma : commas) {
             text.delete(comma.getStartOffset(), comma.getEndOffset());

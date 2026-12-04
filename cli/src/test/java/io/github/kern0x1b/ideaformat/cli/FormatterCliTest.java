@@ -375,4 +375,28 @@ class FormatterCliTest {
         assertEquals("class A {\n}\n", formatWithEditorConfig(style, "A.java", "class A{}"));
         assertEquals("class B {\n}", formatWithEditorConfig(style, "B.java", "class B {\n}"));
     }
+
+    @Test
+    @DisplayName("JSON: with a line range only the trailing commas on those lines are removed")
+    void jsonRangeKeepsCommasOutsideTheRange() throws IOException {
+        var file = Files.writeString(workDir.resolve("r.json"), "{\n  \"a\": [1,\n  ],\n  \"b\": {\"c\": 1,\n  }\n}\n");
+        Files.writeString(workDir.resolve(".editorconfig"), "root = true\n[*.json]\nindent_size = 2\n");
+
+        assertEquals(0, run(file + ":2-3"), stderr.toString());
+
+        var result = Files.readString(file);
+        assertTrue(result.contains("\"b\": {\"c\": 1,\n  }"), result);
+        assertTrue(!result.contains("1,\n  ]") && !result.contains("[\n    1,\n  ]"), result);
+    }
+
+    @Test
+    @DisplayName("an .editorconfig glob with many {} choices is rejected instead of hanging")
+    void rejectsManyBraceGroups() throws IOException {
+        Files.writeString(workDir.resolve(".editorconfig"), "root = true\n[" + "{a,a}".repeat(20) + "b]\nindent_size = 2\n");
+        var file = Files.writeString(workDir.resolve("J.java"), UGLY);
+
+        assertEquals(2, run("--default-style", file.toString()));
+
+        assertTrue(stderr.toString().contains("Too many wildcards"), stderr.toString());
+    }
 }

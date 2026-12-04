@@ -76,12 +76,12 @@ has_extension() {
 # A file the patch moved: compares it with the committed content of its old path and formats the changed lines.
 # Returns 1 when the old path has no committed content (then the file is new and is formatted completely).
 format_moved_file() {
-    local moved="$1" previous="$2" moved_dir old_dir committed diff_text
-    [[ "$previous" == /* ]] || previous="$cwd/$previous"
+    local moved="$1" previous="$2" moved_dir committed diff_text
+    # the old path is read from HEAD relative to the working directory; its directory may be gone after the move
+    [[ "$previous" == /* ]] && previous="${previous#"$cwd"/}"
     moved_dir=$(cd "$(dirname "$moved")" && pwd) || return 1
-    old_dir=$(cd "$(dirname "$previous")" 2>/dev/null && pwd) || return 1
     committed=$(mktemp "${TMPDIR:-/tmp}/idea-format-old.XXXXXX") || return 1
-    if ! git -C "$old_dir" show "HEAD:./$(basename "$previous")" >"$committed" 2>/dev/null; then
+    if ! git -C "$cwd" show "HEAD:./$previous" >"$committed" 2>/dev/null; then
         rm -f "$committed"
         return 1
     fi

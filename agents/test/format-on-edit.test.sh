@@ -170,5 +170,18 @@ expect "move: exit 0" test "$?" -eq 0
 expect "move: changed line formatted" contains "$repo/New.java" "    int b2;"
 expect "move: untouched line left alone" contains "$repo/New.java" "    int  a ;"
 
+# 14. Codex "Move to" out of a directory that no longer exists after the move
+repo=$(new_repo moved-dir)
+mkdir "$repo/sub"
+printf 'class Old {\n    int  a ;\n    int  b ;\n}\n' >"$repo/sub/Old.java"
+git -C "$repo" add -A && git -C "$repo" commit -qm init
+rm -r "$repo/sub"
+printf 'class Old {\n    int  a ;\n    int  b2 ;\n}\n' >"$repo/New.java"
+patch=$'*** Begin Patch\n*** Update File: sub/Old.java\n*** Move to: New.java\n@@\n-    int  b ;\n+    int  b2 ;\n*** End Patch'
+jq -n --arg cwd "$repo" --arg patch "$patch" '{cwd:$cwd,tool_name:"apply_patch",tool_input:{command:$patch}}' | "$HOOK"
+expect "move from a removed directory: exit 0" test "$?" -eq 0
+expect "move from a removed directory: changed line formatted" contains "$repo/New.java" "    int b2;"
+expect "move from a removed directory: untouched line left alone" contains "$repo/New.java" "    int  a ;"
+
 echo "$passed passed, $failures failed"
 [[ $failures -eq 0 ]]

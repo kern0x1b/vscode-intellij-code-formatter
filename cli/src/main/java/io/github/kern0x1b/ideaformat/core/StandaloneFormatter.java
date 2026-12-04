@@ -182,7 +182,7 @@ public class StandaloneFormatter {
         }
         if (psiFile.getLanguage() == com.intellij.json.JsonLanguage.INSTANCE && !keepsJsonTrailingCommas(settings)) {
             // the IDE removes trailing commas before the layout pass (JsonTrailingCommaRemover)
-            var withoutCommas = JsonTrailingCommas.remove(psiFile);
+            var withoutCommas = JsonTrailingCommas.remove(psiFile, range);
             if (!withoutCommas.equals(text)) {
                 text = withoutCommas;
                 psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, text, fileType);

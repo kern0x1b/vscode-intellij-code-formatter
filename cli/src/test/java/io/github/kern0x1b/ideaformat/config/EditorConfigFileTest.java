@@ -100,5 +100,9 @@ class EditorConfigFileTest {
         org.junit.jupiter.api.Assertions.assertEquals(4, EditorConfigFile.wildcardGroups("*a**b{c*,d}*"));
         org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("{a*,{b*,c*d*}}"));
         org.junit.jupiter.api.Assertions.assertEquals(0, EditorConfigFile.wildcardGroups("{1..3}"));
+        // an unmatched brace, an escaped brace and an escaped star are literal text: the stars after them still count
+        org.junit.jupiter.api.Assertions.assertEquals(3, EditorConfigFile.wildcardGroups("{*a*b*"));
+        org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("\\{*a*"));
+        org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("\\**[*]a*"));
     }
 }

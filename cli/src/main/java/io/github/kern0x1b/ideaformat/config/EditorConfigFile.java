@@ -30,6 +30,8 @@ final class EditorConfigFile {
     private static final long MAX_RANGE_SIZE = 1000;
     private static final int MAX_WILDCARD_GROUPS = 6;
     private static final int MAX_GLOB_LENGTH = 256;
+    /** Every {@code {a,b}} choice multiplies the ways a path can match, so a run of them backtracks exponentially. */
+    private static final int MAX_BRACE_GROUPS = 8;
 
     private record Section(Pattern pattern, Map<String, String> properties) {
     }
@@ -132,8 +134,9 @@ final class EditorConfigFile {
         // The glob becomes a backtracking regular expression: bound its size and the number of wildcard groups
         // (a run of * counts once), or a hostile .editorconfig could hang the formatter.
         if (glob.length() > MAX_GLOB_LENGTH
-                || wildcardGroups(glob) > MAX_WILDCARD_GROUPS) {
-            throw new IllegalArgumentException("Too many wildcards in .editorconfig glob '" + glob + "'");
+                || wildcardGroups(glob) > MAX_WILDCARD_GROUPS
+                || glob.chars().filter(c -> c == '{').count() > MAX_BRACE_GROUPS) {
+            throw new IllegalArgumentException("Too many wildcards or {} groups in .editorconfig glob '" + glob + "'");
         }
         var anchored = glob.contains("/");
         if (glob.startsWith("/")) {
@@ -150,44 +153,52 @@ final class EditorConfigFile {
 
     /**
      * The number of wildcard groups a path can be split by at the same time: a run of {@code *} counts once, and
-     * the alternatives of a {@code {a,b}} choice count as the largest alternative, not as their sum.
+     * the alternatives of a {@code {a,b}} choice count as the largest alternative, not as their sum. It reads the
+     * glob the way {@link #translate} does: an escaped character, a character class and an unmatched {@code {}
+     * are literal text.
      */
     static int wildcardGroups(String glob) {
+        return wildcardGroups(glob, 0, glob.length());
+    }
+
+    private static int wildcardGroups(String glob, int from, int to) {
         var total = 0;
-        for (var i = 0; i < glob.length(); i++) {
+        for (var i = from; i < to; i++) {
             var c = glob.charAt(i);
-            if (c == '*') {
+            if (c == '\\') {
+                i++;
+            } else if (c == '*') {
                 total++;
-                while (i + 1 < glob.length() && glob.charAt(i + 1) == '*') {
+                while (i + 1 < to && glob.charAt(i + 1) == '*') {
                     i++;
                 }
+            } else if (c == '[') {
+                var close = glob.indexOf(']', i + 1);
+                if (close >= 0 && close < to) {
+                    i = close;
+                }
             } else if (c == '{') {
-                var depth = 0;
-                var close = glob.length();
-                for (var j = i; j < glob.length(); j++) {
-                    if (glob.charAt(j) == '{') {
-                        depth++;
-                    } else if (glob.charAt(j) == '}' && --depth == 0) {
-                        close = j;
-                        break;
+                var close = matchingBrace(glob, i, to);
+                if (close >= 0) {
+                    var largest = 0;
+                    var depth = 0;
+                    var alternativeStart = i + 1;
+                    for (var j = i + 1; j <= close; j++) {
+                        var inside = j < close ? glob.charAt(j) : ',';
+                        if (inside == '\\') {
+                            j++;
+                        } else if (inside == '{') {
+                            depth++;
+                        } else if (inside == '}') {
+                            depth--;
+                        } else if (inside == ',' && depth == 0) {
+                            largest = Math.max(largest, wildcardGroups(glob, alternativeStart, j));
+                            alternativeStart = j + 1;
+                        }
                     }
+                    total += largest;
+                    i = close;
                 }
-                var largest = 0;
-                var depthInside = 0;
-                var alternativeStart = i + 1;
-                for (var j = i + 1; j <= close && j <= glob.length(); j++) {
-                    var inside = j < close ? glob.charAt(j) : ',';
-                    if (inside == '{') {
-                        depthInside++;
-                    } else if (inside == '}') {
-                        depthInside--;
-                    } else if (inside == ',' && depthInside == 0) {
-                        largest = Math.max(largest, wildcardGroups(glob.substring(alternativeStart, Math.min(j, glob.length()))));
-                        alternativeStart = j + 1;
-                    }
-                }
-                total += largest;
-                i = close;
             }
         }
         return total;
