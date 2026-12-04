@@ -2,7 +2,13 @@ package com.intellij.formatter.bootstrap;
 
 import com.intellij.formatting.service.CoreFormattingService;
 import com.intellij.formatting.service.FormattingService;
+import com.intellij.application.options.HtmlLanguageCodeStyleSettingsProvider;
+import com.intellij.application.options.XmlLanguageCodeStyleSettingsProvider;
+import com.intellij.ide.JavaLanguageCodeStyleSettingsProvider;
 import com.intellij.json.JsonLanguage;
+import com.intellij.json.formatter.JsonLanguageCodeStyleSettingsProvider;
+import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider;
+import org.jetbrains.yaml.settingsSync.YAMLLanguageCodeStyleSettingsProvider;
 import com.intellij.json.JsonParserDefinition;
 import com.intellij.json.formatter.JsonFormattingBuilderModel;
 import com.intellij.lang.Language;
@@ -26,6 +32,7 @@ import com.intellij.lang.xml.XMLParserDefinition;
 import com.intellij.lang.xml.XmlASTFactory;
 import com.intellij.lang.xml.XmlFormattingModelBuilder;
 import com.intellij.openapi.Disposable;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.extensions.ExtensionPoint;
 import com.intellij.openapi.extensions.impl.ExtensionsAreaImpl;
 import com.intellij.psi.impl.source.tree.JavaASTFactory;
@@ -111,6 +118,8 @@ public class LanguageExtensionsRegistrar {
 
         debug(COMPONENT, "Registering language group: " + groupId);
 
+        registerCodeStyleProviders(group, extensionArea, rootDisposable);
+
         switch (group) {
             case JAVA -> registerJava();
             case XML -> {
@@ -174,7 +183,54 @@ public class LanguageExtensionsRegistrar {
             formattingServiceRegistered = true;
             debug(COMPONENT, "Registered CoreFormattingService");
         } catch (Exception e) {
-            warn(COMPONENT, "Failed to register CoreFormattingService", e);
+            throw new IllegalStateException("Failed to register CoreFormattingService", e);
+        }
+    }
+
+    /**
+     * Registers the language code style providers of the IntelliJ platform, which carry the IDE's default
+     * settings and the property mappers behind {@code .editorconfig} {@code ij_*} keys.
+     */
+    private static void registerCodeStyleProviders(LanguageGroup group,
+                                                   ExtensionsAreaImpl extensionArea,
+                                                   Disposable rootDisposable) {
+        List<LanguageCodeStyleSettingsProvider> providers = switch (group) {
+            case JAVA -> List.of(new JavaLanguageCodeStyleSettingsProvider());
+            case XML -> List.of(new XmlLanguageCodeStyleSettingsProvider(), new HtmlLanguageCodeStyleSettingsProvider());
+            case JSON -> List.of(new JsonLanguageCodeStyleSettingsProvider());
+            case YAML -> List.of(new YAMLLanguageCodeStyleSettingsProvider());
+            case PROPERTIES -> List.of(newNonPublicProvider("com.intellij.lang.properties.codeStyle.PropertiesLanguageCodeStyleSettingsProvider"));
+        };
+        ExtensionPoint<LanguageCodeStyleSettingsProvider> extensionPoint =
+                extensionArea.getExtensionPoint("com.intellij.langCodeStyleSettingsProvider");
+        for (var provider : providers) {
+            extensionPoint.registerExtension(provider, rootDisposable);
+        }
+    }
+
+    /**
+     * The platform caches the list of language code style providers on first use; drop that cache after a
+     * language group added providers.
+     */
+    public static void invalidateCodeStyleProviderCache() {
+        try {
+            var serviceClass = Class.forName("com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProviderService");
+            var service = ApplicationManager.getApplication().getService(serviceClass);
+            var cache = serviceClass.getDeclaredField("allProviders");
+            cache.setAccessible(true);
+            cache.set(service, null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot reset the language code style provider cache", e);
+        }
+    }
+
+    private static LanguageCodeStyleSettingsProvider newNonPublicProvider(String className) {
+        try {
+            var constructor = Class.forName(className).getDeclaredConstructor();
+            constructor.setAccessible(true);
+            return (LanguageCodeStyleSettingsProvider) constructor.newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot create code style provider " + className, e);
         }
     }
 
@@ -198,7 +254,7 @@ public class LanguageExtensionsRegistrar {
             registeredLanguages.add("JAVA_INTERNAL");
             debug(COMPONENT, "Registered Java");
         } catch (Exception e) {
-            warn(COMPONENT, "Failed to register Java", e);
+            throw new IllegalStateException("Failed to register Java", e);
         }
     }
 
@@ -221,7 +277,7 @@ public class LanguageExtensionsRegistrar {
             registeredLanguages.add("XML_INTERNAL");
             debug(COMPONENT, "Registered XML");
         } catch (Exception e) {
-            warn(COMPONENT, "Failed to register XML", e);
+            throw new IllegalStateException("Failed to register XML", e);
         }
     }
 
@@ -244,7 +300,7 @@ public class LanguageExtensionsRegistrar {
             registeredLanguages.add("HTML_INTERNAL");
             debug(COMPONENT, "Registered HTML/XHTML");
         } catch (Exception e) {
-            warn(COMPONENT, "Failed to register HTML", e);
+            throw new IllegalStateException("Failed to register HTML", e);
         }
     }
 
@@ -266,7 +322,7 @@ public class LanguageExtensionsRegistrar {
             registeredLanguages.add("JSON_INTERNAL");
             debug(COMPONENT, "Registered JSON");
         } catch (Exception e) {
-            warn(COMPONENT, "Failed to register JSON", e);
+            throw new IllegalStateException("Failed to register JSON", e);
         }
     }
 
@@ -283,7 +339,7 @@ public class LanguageExtensionsRegistrar {
             registeredLanguages.add("PROPERTIES_INTERNAL");
             debug(COMPONENT, "Registered Properties");
         } catch (Exception e) {
-            warn(COMPONENT, "Failed to register Properties", e);
+            throw new IllegalStateException("Failed to register Properties", e);
         }
     }
 
@@ -300,7 +356,7 @@ public class LanguageExtensionsRegistrar {
             registeredLanguages.add("YAML_INTERNAL");
             debug(COMPONENT, "Registered YAML");
         } catch (Exception e) {
-            warn(COMPONENT, "Failed to register YAML", e);
+            throw new IllegalStateException("Failed to register YAML", e);
         }
     }
 

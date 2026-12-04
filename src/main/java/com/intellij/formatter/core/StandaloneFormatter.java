@@ -6,7 +6,11 @@ import com.intellij.lang.LanguageParserDefinitions;
 import com.intellij.openapi.command.CommandProcessor;
 import com.intellij.openapi.fileTypes.FileTypeManager;
 import com.intellij.openapi.fileTypes.LanguageFileType;
+import com.intellij.application.options.CodeStyle;
+import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.TextRange;
 import com.intellij.psi.PsiFile;
+import com.intellij.psi.codeStyle.CodeStyleSettings;
 import com.intellij.psi.PsiFileFactory;
 import com.intellij.psi.PsiManager;
 import com.intellij.psi.SingleRootFileViewProvider;
@@ -18,6 +22,8 @@ import org.jetbrains.annotations.NotNull;
 
 import javax.swing.SwingUtilities;
 import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.intellij.formatter.bootstrap.FormatterBootstrap;
 
@@ -74,12 +80,17 @@ public class StandaloneFormatter {
 
     private static final String COMPONENT = "Formatter";
 
+    /** A 1-based, inclusive range of lines. */
+    public record LineRange(int start, int end) {
+        public LineRange {
+            if (start < 1 || end < start) {
+                throw new IllegalArgumentException("Invalid line range " + start + "-" + end);
+            }
+        }
+    }
+
     /**
-     * Formats the given source code using IntelliJ IDEA's formatting engine.
-     *
-     * <p>The file type is automatically detected based on the filename extension.
-     * The formatter applies all configured code style settings including indentation,
-     * spacing, alignment, and wrapping rules.</p>
+     * Formats the given source code with the code style currently loaded into the project.
      *
      * @param code     the source code to format
      * @param fileName the filename used to detect file type (e.g., "MyClass.java")
@@ -87,118 +98,70 @@ public class StandaloneFormatter {
      * @throws FormattingException if formatting fails due to parsing errors or unsupported file type
      */
     public static String formatCode(@NotNull String code, @NotNull String fileName) throws FormattingException {
-        initialize();
-        FormatterBootstrap.ensureLanguageRegistered(fileName);
-        var project = getProject();
-
-        BootstrapLogger.debug(COMPONENT, "Formatting: " + fileName);
-
-        try {
-            // Detect original line ending to preserve it after formatting
-            var originalLineEnding = detectLineEnding(code);
-
-            // Normalize line endings to LF for IntelliJ Platform compatibility
-            var normalizedCode = normalizeLineEndings(code);
-
-            var fileType = FileTypeManager.getInstance().getFileTypeByFileName(fileName);
-            var psiFileFactory = PsiFileFactory.getInstance(project);
-
-            // Create PsiFile from source code - this is the AST representation
-            var psiFile = createPsiFile(psiFileFactory, fileName, normalizedCode, fileType);
-
-            if (psiFile == null) {
-                throw new FormattingException("Failed to create PsiFile for: " + fileName +
-                        ". The file type may not be supported.");
-            }
-
-            // Format the PsiFile using CodeStyleManager
-            var formattedFile = formatPsiFile(psiFile);
-
-            // Extract text from the formatted PsiFile
-            // Use calcTreeElement() for PsiFileImpl to get the latest AST text
-            String result = extractText(formattedFile);
-
-            // Convert line endings back to original format
-            result = convertLineEndings(result, originalLineEnding);
-
-            BootstrapLogger.debug(COMPONENT, "Formatting complete: " + fileName);
-            return result;
-
-        } catch (FormattingException e) {
-            throw e;
-        } catch (Exception e) {
-            BootstrapLogger.warn(COMPONENT, "Formatting failed for " + fileName, e);
-            throw new FormattingException("Formatting failed: " + e.getMessage(), e);
-        }
+        return formatText(code, fileName, List.of(), null);
     }
 
     /**
-     * Formats a specific line range within the given source code.
+     * Formats a line range with the code style currently loaded into the project; everything outside the
+     * range is left untouched.
      *
-     * <p>Only the specified line range is reformatted, leaving the rest of the code unchanged.
-     * This is useful for formatting recently edited code without affecting the entire file.</p>
-     *
-     * @param code      the source code to format
-     * @param fileName  the filename used to detect file type (e.g., "MyClass.java")
      * @param startLine the starting line number (1-based, inclusive)
      * @param endLine   the ending line number (1-based, inclusive)
-     * @return the formatted source code
      * @throws FormattingException if formatting fails due to parsing errors or invalid line range
      */
     public static String formatCodeRange(@NotNull String code,
                                          @NotNull String fileName,
                                          int startLine,
                                          int endLine) throws FormattingException {
+        return formatText(code, fileName, List.of(new LineRange(startLine, endLine)), null);
+    }
+
+    /**
+     * Formats the code with explicitly given settings, e.g. the project style overlaid with {@code .editorconfig}.
+     *
+     * @param ranges line ranges to format; empty formats the whole file
+     * @throws FormattingException if formatting fails
+     */
+    public static String format(@NotNull String code,
+                                @NotNull String fileName,
+                                @NotNull List<LineRange> ranges,
+                                @NotNull CodeStyleSettings settings) throws FormattingException {
+        return formatText(code, fileName, ranges, settings);
+    }
+
+    private static String formatText(String code, String fileName, List<LineRange> ranges,
+                                    CodeStyleSettings settings) throws FormattingException {
         initialize();
         FormatterBootstrap.ensureLanguageRegistered(fileName);
         var project = getProject();
 
-        BootstrapLogger.debug(COMPONENT, "Formatting range: " + fileName + " [" + startLine + ":" + endLine + "]");
+        BootstrapLogger.debug(COMPONENT, "Formatting: " + fileName + " " + ranges);
 
         try {
-            // Detect original line ending to preserve it after formatting
             var originalLineEnding = detectLineEnding(code);
-
-            // Normalize line endings to LF for IntelliJ Platform compatibility
             var normalizedCode = normalizeLineEndings(code);
 
             var fileType = FileTypeManager.getInstance().getFileTypeByFileName(fileName);
-            var psiFileFactory = PsiFileFactory.getInstance(project);
-
-            // Create PsiFile using Language for better parsing
-            PsiFile psiFile;
-            if (fileType instanceof LanguageFileType languageFileType) {
-                var language = languageFileType.getLanguage();
-                psiFile = psiFileFactory.createFileFromText(fileName, language, normalizedCode);
-            } else {
-                psiFile = psiFileFactory.createFileFromText(fileName, fileType, normalizedCode);
-            }
-
+            var psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, normalizedCode, fileType);
             if (psiFile == null) {
-                throw new FormattingException("Failed to create PsiFile for: " + fileName);
+                throw new FormattingException("Failed to create PsiFile for: " + fileName +
+                        ". The file type may not be supported.");
             }
 
-            // Convert line numbers to character offsets
-            // Now working with normalized text (LF only)
             var text = psiFile.getText();
-            var startOffset = getLineStartOffset(text, startLine);
-            var endOffset = getLineEndOffset(text, endLine);
-
-            // Format the specified range
-            var formattedFile = formatPsiFileRange(psiFile, startOffset, endOffset);
-            String result = extractText(formattedFile);
-
-            // Convert line endings back to original format
-            result = convertLineEndings(result, originalLineEnding);
-
-            BootstrapLogger.debug(COMPONENT, "Range formatting complete: " + fileName);
-            return result;
-
+            var textRanges = new ArrayList<TextRange>();
+            for (var range : ranges) {
+                textRanges.add(new TextRange(getLineStartOffset(text, range.start()),
+                        getLineEndOffset(text, range.end())));
+            }
+            var formattedFile = reformatText(psiFile, mergeLastToFirst(textRanges), ranges.isEmpty(),
+                    settings);
+            return convertLineEndings(extractText(formattedFile), originalLineEnding);
         } catch (FormattingException e) {
             throw e;
         } catch (Exception e) {
-            BootstrapLogger.warn(COMPONENT, "Range formatting failed for " + fileName, e);
-            throw new FormattingException("Range formatting failed: " + e.getMessage(), e);
+            BootstrapLogger.warn(COMPONENT, "Formatting failed for " + fileName, e);
+            throw new FormattingException("Formatting failed: " + e.getMessage(), e);
         }
     }
 
@@ -241,69 +204,67 @@ public class StandaloneFormatter {
         return psiFile;
     }
 
+    /** Runs the task with the given settings in force on the current thread; they are thread-local. */
+    private static void runWithSettings(Project project, CodeStyleSettings settings, Runnable task) {
+        if (settings == null) {
+            task.run();
+        } else {
+            CodeStyle.runWithLocalSettings(project, settings, task);
+        }
+    }
+
+    /** Sorts the ranges, merges overlapping or touching ones and returns them last first. */
+    private static List<TextRange> mergeLastToFirst(List<TextRange> ranges) {
+        var sorted = new ArrayList<>(ranges);
+        sorted.sort(java.util.Comparator.comparingInt(TextRange::getStartOffset));
+        var merged = new ArrayList<TextRange>();
+        for (var range : sorted) {
+            if (!merged.isEmpty() && range.getStartOffset() <= merged.getLast().getEndOffset()) {
+                var last = merged.removeLast();
+                merged.add(new TextRange(last.getStartOffset(), Math.max(last.getEndOffset(), range.getEndOffset())));
+            } else {
+                merged.add(range);
+            }
+        }
+        java.util.Collections.reverse(merged);
+        return merged;
+    }
+
     /**
-     * Formats the entire PsiFile using CodeStyleManager.
+     * Reformats the whole file or the given ranges. The PSI file has no document behind it, so the
+     * PSI-based {@code reformat}/{@code reformatRange} are used ({@code reformatText} needs a document).
+     * Ranges are processed from the last to the first so earlier offsets stay valid.
      */
-    private static PsiFile formatPsiFile(PsiFile psiFile) throws Exception {
+    private static PsiFile reformatText(PsiFile psiFile, List<TextRange> ranges, boolean wholeFile,
+                                        CodeStyleSettings settings) throws Exception {
         var project = getProject();
         var codeStyleManager = CodeStyleManager.getInstance(project);
-
-        final PsiFile[] result = new PsiFile[1];
         final Exception[] error = new Exception[1];
 
-        // Formatting must run in a write action within a command
-        Runnable formatTask = () -> CommandProcessor.getInstance().executeCommand(
+        // Formatting must run in a write action within a command on the EDT
+        executeOnEdt(() -> runWithSettings(project, settings, () -> CommandProcessor.getInstance().executeCommand(
                 project,
                 () -> getApplication().runWriteAction(() -> {
                     try {
-                        result[0] = (PsiFile) codeStyleManager.reformat(psiFile);
+                        if (wholeFile) {
+                            codeStyleManager.reformat(psiFile);
+                        } else {
+                            for (var range : ranges) {
+                                codeStyleManager.reformatRange(psiFile, range.getStartOffset(), range.getEndOffset());
+                            }
+                        }
                     } catch (Exception e) {
                         error[0] = e;
                     }
                 }),
                 "Format Code",
                 null
-        );
-
-        executeOnEdt(formatTask);
+        )));
 
         if (error[0] != null) {
             throw error[0];
         }
-
-        return result[0] != null ? result[0] : psiFile;
-    }
-
-    /**
-     * Formats a range within the PsiFile using CodeStyleManager.
-     */
-    private static PsiFile formatPsiFileRange(PsiFile psiFile, int startOffset, int endOffset) throws Exception {
-        var project = getProject();
-        var codeStyleManager = CodeStyleManager.getInstance(project);
-
-        final PsiFile[] result = new PsiFile[1];
-        final Exception[] error = new Exception[1];
-
-        Runnable formatTask = () -> CommandProcessor.getInstance().executeCommand(
-                project,
-                () -> getApplication().runWriteAction(() -> {
-                    try {
-                        result[0] = (PsiFile) codeStyleManager.reformatRange(psiFile, startOffset, endOffset);
-                    } catch (Exception e) {
-                        error[0] = e;
-                    }
-                }),
-                "Format Range",
-                null
-        );
-
-        executeOnEdt(formatTask);
-
-        if (error[0] != null) {
-            throw error[0];
-        }
-
-        return result[0] != null ? result[0] : psiFile;
+        return psiFile;
     }
 
     /**
@@ -321,10 +282,7 @@ public class StandaloneFormatter {
     }
 
     /**
-     * Executes a task on the Event Dispatch Thread (EDT).
-     *
-     * <p>IntelliJ's write actions must run on EDT. If we're already on EDT,
-     * run directly. Otherwise, use invokeAndWait to synchronously run on EDT.</p>
+     * Executes a task on the Event Dispatch Thread (EDT), where the platform requires write actions.
      */
     private static void executeOnEdt(Runnable task) throws InvocationTargetException, InterruptedException {
         if (SwingUtilities.isEventDispatchThread()) {

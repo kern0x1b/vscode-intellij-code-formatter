@@ -118,6 +118,7 @@ public class FormatterBootstrap {
                     application.getExtensionArea(),
                     rootDisposable
             );
+            LanguageExtensionsRegistrar.invalidateCodeStyleProviderCache();
         }
     }
 

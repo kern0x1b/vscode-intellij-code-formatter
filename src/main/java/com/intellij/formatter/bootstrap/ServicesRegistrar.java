@@ -1,6 +1,8 @@
 package com.intellij.formatter.bootstrap;
 
+import com.intellij.codeInsight.ExternalAnnotationsManager;
 import com.intellij.core.CoreJavaPsiImplementationHelper;
+import com.intellij.formatter.services.psi.NoExternalAnnotationsManager;
 import com.intellij.formatter.services.SimpleTransferredWriteActionService;
 import com.intellij.formatter.services.codestyle.CodeStyleSchemesService;
 import com.intellij.formatter.services.codestyle.CodeStyleSettingsProvider;
@@ -52,6 +54,7 @@ import com.intellij.psi.codeStyle.AppCodeStyleSettingsManager;
 import com.intellij.psi.codeStyle.CodeStyleManager;
 import com.intellij.psi.codeStyle.CodeStyleSchemes;
 import com.intellij.psi.codeStyle.CodeStyleSettingsService;
+import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider;
 import com.intellij.psi.codeStyle.ProjectCodeStyleSettingsManager;
 import com.intellij.psi.impl.DocumentCommitProcessor;
 import com.intellij.psi.impl.JavaPsiImplementationHelper;
@@ -140,6 +143,8 @@ public class ServicesRegistrar {
         application.registerService(CodeStyleSettingsService.class, new CodeStyleSettingsProvider());
         tryRegisterAppCodeStyleSettingsManager(application);
         application.registerService(CodeStyleSchemes.class, new CodeStyleSchemesService());
+        LanguageCodeStyleSettingsProvider.mockLanguageCodeStyleSettingsProviderService(
+                (type, instance) -> registerAnyService(application, type, instance));
 
         // Core formatting - the actual formatting engine
         application.registerService(Formatter.class, new FormatterImpl());
@@ -190,6 +195,8 @@ public class ServicesRegistrar {
         project.registerService(PsiManager.class, new PsiManagerImpl(project));
         project.registerService(PsiDocumentManager.class, new PsiDocumentService(project));
         project.registerService(SmartPointerManager.class, new SmartPointerManagerImpl(project));
+
+        project.registerService(ExternalAnnotationsManager.class, new NoExternalAnnotationsManager());
 
         // Code style for this project
         project.registerService(CodeStyleManager.class, new CodeStyleManagerImpl(project));
@@ -373,5 +380,10 @@ public class ServicesRegistrar {
         } catch (Exception e) {
             skipped(COMPONENT, "CodeInsightContextManager", e.getMessage());
         }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void registerAnyService(HeadlessMockApplication application, Class<?> type, Object instance) {
+        application.registerService((Class) type, instance);
     }
 }

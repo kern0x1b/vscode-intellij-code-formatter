@@ -9,6 +9,7 @@ import com.intellij.psi.codeStyle.CustomCodeStyleSettingsFactory;
 import com.intellij.psi.codeStyle.FileTypeIndentOptionsFactory;
 import com.intellij.psi.codeStyle.JavaCodeStyleSettings;
 import com.intellij.psi.codeStyle.LanguageCodeStyleProvider;
+import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider;
 import com.intellij.psi.formatter.xml.XmlCodeStyleSettings;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -26,11 +27,6 @@ import java.util.List;
  * @see LanguageCodeStyleProvider
  */
 public class CodeStyleSettingsProvider implements CodeStyleSettingsService {
-
-    private final List<LanguageCodeStyleProvider> languageProviders = List.of(
-            new MinimalJavaCodeStyleProvider(),
-            new MinimalPropertiesCodeStyleProvider()
-    );
 
     private final List<CustomCodeStyleSettingsFactory> customFactories = List.of(
             JavaCodeStyleSettings::new,
@@ -57,6 +53,6 @@ public class CodeStyleSettingsProvider implements CodeStyleSettingsService {
 
     @Override
     public @NotNull List<? extends LanguageCodeStyleProvider> getLanguageCodeStyleProviders() {
-        return languageProviders;
+        return LanguageCodeStyleSettingsProvider.getAllProviders();
     }
 }

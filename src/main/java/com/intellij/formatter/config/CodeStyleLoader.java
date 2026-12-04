@@ -2,6 +2,8 @@ package com.intellij.formatter.config;
 
 import com.intellij.formatter.core.CodeStyleLoadException;
 import com.intellij.openapi.util.JDOMUtil;
+import com.intellij.psi.codeStyle.CodeStyleSettings;
+import com.intellij.psi.codeStyle.CodeStyleSettingsManager;
 import com.intellij.psi.codeStyle.ProjectCodeStyleSettingsManager;
 import org.jdom.Element;
 import org.jetbrains.annotations.NotNull;
@@ -37,8 +39,23 @@ import static com.intellij.formatter.bootstrap.FormatterBootstrap.initialize;
  */
 public final class CodeStyleLoader {
 
+    private static boolean loaded;
+
     private CodeStyleLoader() {
         // Utility class - prevent instantiation
+    }
+
+    /** Whether a code style XML has been loaded into the project. */
+    public static synchronized boolean isLoaded() {
+        return loaded;
+    }
+
+    /**
+     * The project's code style: the loaded XML if there is one, otherwise IntelliJ's defaults.
+     */
+    public static CodeStyleSettings currentSettings() {
+        initialize();
+        return CodeStyleSettingsManager.getInstance(getProject()).getCurrentSettings();
     }
 
     /**
@@ -92,6 +109,7 @@ public final class CodeStyleLoader {
             }
             settings.readExternal(codeStyleElement);
             settingsManager.setMainProjectCodeStyle(settings);
+            loaded = true;
         } catch (Exception e) {
             throw new CodeStyleLoadException("Failed to apply code style settings: " + e.getMessage(), e);
         }
@@ -117,7 +135,6 @@ public final class CodeStyleLoader {
             }
         }
 
-        var codeScheme = root.getChild("code_scheme");
-        return codeScheme != null ? codeScheme : root;
+        return root.getChild("code_scheme");
     }
 }

@@ -44,6 +44,7 @@ dependencies {
 
 // The JetBrains POMs declare every module dependency with runtime scope, so compile against the runtime closure.
 sourceSets.main { compileClasspath += configurations.runtimeClasspath.get() }
+sourceSets.test { compileClasspath += configurations.runtimeClasspath.get() }
 
 application {
     mainClass.set("com.intellij.formatter.JetbrainsFormatterApplication")
