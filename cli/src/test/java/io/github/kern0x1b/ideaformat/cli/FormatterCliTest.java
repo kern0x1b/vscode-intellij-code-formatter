@@ -103,7 +103,7 @@ class FormatterCliTest {
         assertEquals(FormatterCli.EXIT_ERROR, run(tempCopy.toString()));
         assertEquals(0, run("--editorconfig-for", realFile.toString(), tempCopy.toString()), stderr.toString());
 
-        assertTrue(Files.readString(tempCopy).contains("\n  "), Files.readString(tempCopy));
+        assertEquals("class A {\n  void m() {\n    int x = 1;\n  }\n}\n", Files.readString(tempCopy));
     }
 
     @Test
@@ -113,7 +113,8 @@ class FormatterCliTest {
 
         assertEquals(FormatterCli.EXIT_ERROR, run(file.toString()));
 
-        assertTrue(stderr.toString().contains("no code style"), stderr.toString());
+        assertEquals(file + ": no code style: no .editorconfig section matches this file and no --style was given "
+                + "(pass --default-style to use IntelliJ's defaults)" + System.lineSeparator(), stderr.toString());
         assertEquals(UGLY, Files.readString(file));
     }
 
@@ -163,7 +164,7 @@ class FormatterCliTest {
 
         assertEquals(FormatterCli.EXIT_DIFFERENCES, run("--check", "--default-style", file.toString()));
 
-        assertTrue(stdout.toString().contains(file + ":1"), stdout.toString());
+        assertEquals(file + ":1: formatting differs" + System.lineSeparator(), stdout.toString());
         assertEquals(UGLY, Files.readString(file));
     }
 
@@ -185,9 +186,10 @@ class FormatterCliTest {
         assertEquals(0, run("--default-style", first + ":2", second.toString()), stderr.toString());
 
         var firstText = Files.readString(first);
-        assertTrue(firstText.contains("int x = 1;"), firstText);
-        assertTrue(firstText.contains("void b(){int  y=2;}"), "line outside the range must stay: " + firstText);
-        assertTrue(Files.readString(second).contains("int y = 2;"));
+        // only line 2 of the first file is formatted; the second file is formatted completely
+        assertEquals("class First {\n    void a() {\n        int x = 1;\n    }\n  void b(){int  y=2;}\n}\n", firstText);
+        assertEquals("class Second {\n    void a() {\n        int x = 1;\n    }\n\n    void b() {\n        int y = 2;\n    }\n}\n",
+                Files.readString(second));
     }
 
     @Test
@@ -199,8 +201,8 @@ class FormatterCliTest {
         var exit = run("--check", "--default-style", first.toString(), second.toString());
 
         assertEquals(FormatterCli.EXIT_DIFFERENCES, exit);
-        assertTrue(stdout.toString().contains("A.java:1"));
-        assertTrue(stdout.toString().contains("B.java:1"));
+        assertEquals(first + ":1: formatting differs" + System.lineSeparator()
+                + second + ":1: formatting differs" + System.lineSeparator(), stdout.toString());
     }
 
     @Test
@@ -233,7 +235,7 @@ class FormatterCliTest {
 
         assertEquals(2, run("--default-style", file.toString()));
 
-        assertTrue(stderr.toString().contains("not valid UTF-8"), stderr.toString());
+        assertEquals(file + ": not valid UTF-8" + System.lineSeparator(), stderr.toString());
     }
 
     @Test
@@ -244,7 +246,8 @@ class FormatterCliTest {
 
         assertEquals(2, run("--check", file.toString()));
 
-        assertTrue(stderr.toString().contains("cannot parse line"), stderr.toString());
+        assertEquals(file + ": " + workDir.resolve(".editorconfig") + ": cannot parse line '[*.java'"
+                + System.lineSeparator(), stderr.toString());
     }
 
     @Test
@@ -255,7 +258,8 @@ class FormatterCliTest {
 
         assertEquals(2, run("--check", file.toString()));
 
-        assertTrue(stderr.toString().contains("invalid value 'zzz' for ij_java_keep_blank_lines_in_code"), stderr.toString());
+        assertEquals(file + ": invalid value 'zzz' for ij_java_keep_blank_lines_in_code in the .editorconfig of " + file
+                + System.lineSeparator(), stderr.toString());
     }
 
     @Test
@@ -300,7 +304,7 @@ class FormatterCliTest {
         var started = System.nanoTime();
         var exitCode = run("--default-style", "--check", file.toString());
 
-        assertTrue(System.nanoTime() - started < 1_000_000_000L * 10, "took too long");
+        assertTrue(System.nanoTime() - started < 10_000_000_000L, "took too long");
         assertEquals(1, exitCode, stderr.toString());
     }
 
@@ -396,8 +400,7 @@ class FormatterCliTest {
 
         assertEquals(0, run(file + ":2-3"), stderr.toString());
 
-        var result = Files.readString(file);
-        assertTrue(result.contains("\"b\": {\"c\": 1,\n  }"), result);
-        assertTrue(!result.contains("1,\n  ]") && !result.contains("[\n    1,\n  ]"), result);
+        // line 2-3 lose their trailing comma and are laid out; the comma of "b" (line 4) stays
+        assertEquals("{\n  \"a\": [\n    1\n  ],\n  \"b\": {\"c\": 1,\n  }\n}\n", Files.readString(file));
     }
 }

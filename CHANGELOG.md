@@ -52,8 +52,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   kept and listed with `-Dformatter.debug=true`, the documented debug switch, which now shows every step.
 - Removed unused code (`BootstrapLogger.trace` and the undocumented `formatter.trace` switch, `registerLanguageForFile`,
   `FormatterBootstrap.getRootDisposable` and `isInitialized`) and the comments about IDEA 2025.x compatibility.
+- CLI: a bootstrap failure now ends with exit code 2 and a message (an uncaught exception gave 1, the code of
+  "`--check` found differences"). Run with the jar directly on a Java older than 25, the JVM itself exits with 1
+  (`UnsupportedClassVersionError`); `cli/README.md` says so in "Without the script".
 
 ### Added
+- CLI: `--` ends the options, so a file whose name starts with `-` can be passed as an argument.
+- Tests of every CLI option and usage error with exact expected texts (`CliOptionsTest`: `--lines`, `-s`, `--verbose`,
+  `--help`, `--version`, unknown option, missing value, unsupported file type, file not found, `--diff` with ranges);
+  the exact-output checks replace substring checks in `FormatterCliTest` and the hook tests. `IdeaFormat.run` holds
+  the logic of `main` so that it can be tested.
 - `intellijFormatter.codeStylePath` pointing to a missing file is an error that names the path.
 - `cli/install.sh` and a Homebrew formula (`cli/packaging/homebrew`); `./gradlew :cli:releaseArchive`.
 - `agents/`: a Claude Code plugin (PostToolUse hook formatting the lines an agent changed), a Codex hook, a git

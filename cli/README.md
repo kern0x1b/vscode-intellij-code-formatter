@@ -44,6 +44,7 @@ idea-format --style Project.xml src/A.java   # explicit IntelliJ code style XML
 | `--default-style` | Allow IntelliJ's built-in defaults when no style is found |
 | `--lines <start:end>` | Range for every file argument without its own |
 | `--verbose` | Report what was applied, including `ij_*` keys no supported language reads |
+| `--` | End of options: every following argument is a file name (for a name that starts with `-`) |
 | `-h`, `-v` | Help, version (the IntelliJ build the jar was made from) |
 
 Exit codes: `0` success, `1` `--check` found differences, `2` error (bad arguments, unreadable file or style,
@@ -73,9 +74,15 @@ java --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang
      -Djava.awt.headless=true -jar idea-format.jar --check src/A.java
 ```
 
+This needs Java 25 or newer, and **the check is yours**: the jar is compiled for Java 25, so an older JVM refuses to
+load it and exits with code **1** (`UnsupportedClassVersionError`), the same code as "`--check` found differences".
+The `idea-format` script checks the version first and exits with 2. Without the script, run `java -version` before
+you rely on the exit code (a CI job should pin Java 25, as in the example below).
+
 Debug output of the bootstrap (every registration step, and the extension points the platform had already registered):
 `JAVA_TOOL_OPTIONS=-Dformatter.debug=true idea-format ...`. Nothing the bootstrap needs is skipped silently: a step
-that fails (for example after a bump of `intellijBuild`) ends the run with an error and a stack trace.
+that fails (for example after a bump of `intellijBuild`) ends the run with exit code 2 and a message naming the step
+(with the stack trace under `-Dformatter.debug=true`).
 
 ## CI example
 

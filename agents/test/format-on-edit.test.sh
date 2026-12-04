@@ -28,7 +28,8 @@ expect() { # expect <description> <condition exit status 0|1...> ; usage: expect
     local description="$1"; shift
     if "$@"; then ok "$description"; else bad "$description"; fi
 }
-contains() { grep -qF -- "$2" "$1"; }
+# file_is <file> <expected content>: the whole file, byte for byte (not a substring)
+file_is() { cmp -s <(printf '%s' "$2") "$1"; }
 
 new_repo() {
     local repo="$WORK/$1"
@@ -55,8 +56,8 @@ printf 'class A {\n    int a;\n    int  b ;\n}\n' >"$repo/A.java"
 echo "{\"cwd\":\"$repo\",\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$repo/A.java\"}}" | "$HOOK"
 status=$?
 expect "claude: exit 0" test "$status" -eq 0
-expect "claude: changed line formatted" contains "$repo/A.java" "    int b;"
-expect "claude: untouched file keeps its unformatted lines" contains "$repo/B.java" "class B{int x;}"
+expect "claude: only the changed line is formatted" file_is "$repo/A.java" $'class A {\n    int a;\n    int b;\n}\n'
+expect "claude: untouched file is byte for byte unchanged" file_is "$repo/B.java" $'class B{int x;}\n'
 
 # 2. a line the agent did not touch stays unformatted
 repo=$(new_repo untouched)
@@ -64,21 +65,20 @@ printf 'class A {\n    int  a ;\n    int c;\n}\n' >"$repo/A.java"
 git -C "$repo" add -A && git -C "$repo" commit -qm init
 printf 'class A {\n    int  a ;\n    int  c2 ;\n}\n' >"$repo/A.java"
 echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/A.java\"}}" | "$HOOK"
-expect "range: touched line formatted" contains "$repo/A.java" "    int c2;"
-expect "range: untouched line left alone" contains "$repo/A.java" "    int  a ;"
+expect "range: touched line formatted, untouched line left alone" file_is "$repo/A.java" $'class A {\n    int  a ;\n    int c2;\n}\n'
 
 # 3. new untracked file: formatted completely
 repo=$(new_repo untracked)
 printf 'class N{int  a ;}\n' >"$repo/N.java"
 echo "{\"cwd\":\"$repo\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$repo/N.java\"}}" | "$HOOK"
-expect "untracked: whole file formatted" contains "$repo/N.java" "class N {"
+expect "untracked: whole file formatted" file_is "$repo/N.java" $'class N {\n    int a;\n}\n'
 
 # 4. no change against HEAD: nothing happens
 repo=$(new_repo nochange)
 printf 'class  Z{}\n' >"$repo/Z.java"
 git -C "$repo" add -A && git -C "$repo" commit -qm init
 echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/Z.java\"}}" | "$HOOK"
-expect "no diff: file untouched" contains "$repo/Z.java" "class  Z{}"
+expect "no diff: file untouched" file_is "$repo/Z.java" $'class  Z{}\n'
 
 # 5. other extensions are ignored
 repo=$(new_repo other)
@@ -93,7 +93,7 @@ patch=$'*** Begin Patch\n*** Add File: C.java\n+class C{int  a ;}\n*** Delete Fi
 jq -n --arg cwd "$repo" --arg patch "$patch" '{cwd:$cwd,tool_name:"apply_patch",tool_input:{command:$patch}}' | "$HOOK"
 status=$?
 expect "codex: exit 0 (deleted file skipped)" test "$status" -eq 0
-expect "codex: patched file formatted" contains "$repo/C.java" "class C {"
+expect "codex: patched file formatted" file_is "$repo/C.java" $'class C {\n    int a;\n}\n'
 
 # 7. failures are loud: exit 2 and a message, never a silent skip
 repo=$(new_repo failures)
@@ -118,8 +118,10 @@ printf 'class A {\n    int  old ;\n    int  fresh ;\n}\n' >"$repo/A.java"
 git -C "$repo" add A.java
 out=$(cd "$repo" && "$PRE_COMMIT" 2>&1); status=$?
 expect "pre-commit: badly formatted staged line fails" test "$status" -eq 1
-expect "pre-commit: reports file:line" grep -q "A.java:3" <<<"$out"
-expect "pre-commit: old unformatted line is not reported" bash -c '! grep -q "A.java:2" <<<"$1"' _ "$out"
+expect "pre-commit: reports exactly the new line, not the old unformatted one" test "$out" = "A.java:3: formatting differs
+
+pre-commit: the lines above are not formatted. Format the changed lines with:
+    git diff -U0 --cached | idea-format --diff"
 printf 'class A {\n    int  old ;\n    int fresh;\n}\n' >"$repo/A.java"
 git -C "$repo" add A.java
 (cd "$repo" && "$PRE_COMMIT") ; expect "pre-commit: formatted staged line passes" test "$?" -eq 0
@@ -131,7 +133,7 @@ git -C "$repo" add -A && git -C "$repo" commit -qm init
 printf 'class A {\n    int  a ;\n}\n' >"$repo/A.java"
 echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/A.java\"}}" | "$HOOK"
 expect "deleted line: exit 0" test "$?" -eq 0
-expect "deleted line: other lines untouched" contains "$repo/A.java" "    int  a ;"
+expect "deleted line: other lines untouched" file_is "$repo/A.java" $'class A {\n    int  a ;\n}\n'
 
 # 10. a repository without any commit: the file counts as new and is formatted completely
 repo=$(new_repo nohead)
@@ -139,7 +141,7 @@ printf 'class N{int  a ;}\n' >"$repo/N.java"
 git -C "$repo" add N.java
 echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/N.java\"}}" | "$HOOK"
 expect "no HEAD: exit 0" test "$?" -eq 0
-expect "no HEAD: file formatted" contains "$repo/N.java" "class N {"
+expect "no HEAD: file formatted" file_is "$repo/N.java" $'class N {\n    int a;\n}\n'
 
 # 11. pre-commit fails with 2 (not 1) when the formatter cannot run
 repo=$(new_repo precommit-broken)
@@ -167,8 +169,7 @@ printf 'class Old {\n    int  a ;\n    int  b2 ;\n}\n' >"$repo/New.java"
 patch=$'*** Begin Patch\n*** Update File: Old.java\n*** Move to: New.java\n@@\n-    int  b ;\n+    int  b2 ;\n*** End Patch'
 jq -n --arg cwd "$repo" --arg patch "$patch" '{cwd:$cwd,tool_name:"apply_patch",tool_input:{command:$patch}}' | "$HOOK"
 expect "move: exit 0" test "$?" -eq 0
-expect "move: changed line formatted" contains "$repo/New.java" "    int b2;"
-expect "move: untouched line left alone" contains "$repo/New.java" "    int  a ;"
+expect "move: changed line formatted, untouched line left alone" file_is "$repo/New.java" $'class Old {\n    int  a ;\n    int b2;\n}\n'
 
 # 14. Codex "Move to" out of a directory that no longer exists after the move
 repo=$(new_repo moved-dir)
@@ -180,8 +181,7 @@ printf 'class Old {\n    int  a ;\n    int  b2 ;\n}\n' >"$repo/New.java"
 patch=$'*** Begin Patch\n*** Update File: sub/Old.java\n*** Move to: New.java\n@@\n-    int  b ;\n+    int  b2 ;\n*** End Patch'
 jq -n --arg cwd "$repo" --arg patch "$patch" '{cwd:$cwd,tool_name:"apply_patch",tool_input:{command:$patch}}' | "$HOOK"
 expect "move from a removed directory: exit 0" test "$?" -eq 0
-expect "move from a removed directory: changed line formatted" contains "$repo/New.java" "    int b2;"
-expect "move from a removed directory: untouched line left alone" contains "$repo/New.java" "    int  a ;"
+expect "move from a removed directory: changed line formatted, untouched line left alone" file_is "$repo/New.java" $'class Old {\n    int  a ;\n    int b2;\n}\n'
 
 echo "$passed passed, $failures failed"
 [[ $failures -eq 0 ]]

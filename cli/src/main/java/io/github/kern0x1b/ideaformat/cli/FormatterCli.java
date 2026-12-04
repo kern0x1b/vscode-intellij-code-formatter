@@ -90,6 +90,15 @@ public final class FormatterCli {
         } catch (CodeStyleLoadException e) {
             err.println("Error: cannot load code style " + stylePath + ": " + e.getMessage());
             return EXIT_ERROR;
+        } catch (RuntimeException | LinkageError e) {
+            // a platform step that cannot be set up (after a bump of the IntelliJ build, for example) is an error
+            // (exit 2) and never "--check found differences" (exit 1), which an uncaught exception would give
+            err.println("Error: cannot start the formatter: " + e.getMessage()
+                    + (e.getCause() != null ? " (" + e.getCause() + ")" : ""));
+            if (Boolean.getBoolean("formatter.debug")) {
+                e.printStackTrace(err);
+            }
+            return EXIT_ERROR;
         }
 
         var failed = false;
@@ -174,9 +183,15 @@ public final class FormatterCli {
     }
 
     private void parseArguments(String[] args, BufferedReader stdin) throws IOException {
+        var optionsEnded = false;
         for (var i = 0; i < args.length; i++) {
             var arg = args[i];
+            if (optionsEnded) {
+                addFileArgument(arg);
+                continue;
+            }
             switch (arg) {
+                case "--" -> optionsEnded = true;
                 case "--check" -> check = true;
                 case "--default-style" -> allowDefaultStyle = true;
                 case "--no-editorconfig" -> useEditorConfig = false;
