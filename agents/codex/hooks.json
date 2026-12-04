@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.codex/hooks/format-on-edit.sh",
+            "timeout": 60,
+            "statusMessage": "Formatting changed lines"
+          }
+        ]
+      }
+    ]
+  }
+}

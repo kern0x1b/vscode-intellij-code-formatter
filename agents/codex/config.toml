@@ -1,0 +1,9 @@
+# The same hook as hooks.json, inline in ~/.codex/config.toml (or <repo>/.codex/config.toml for a trusted project).
+[[hooks.PostToolUse]]
+matcher = "apply_patch"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = '$HOME/.codex/hooks/format-on-edit.sh'
+timeout = 60
+statusMessage = "Formatting changed lines"

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Git pre-commit hook: fails when a line you are about to commit is not formatted the way idea-format
+# (the IntelliJ IDEA formatter, style from .editorconfig) would write it. Only the changed lines of the
+# staged files are checked, so old code that was never formatted does not block a commit.
+#
+# Install:   cp agents/git/pre-commit .git/hooks/pre-commit        (or symlink it, or use core.hooksPath)
+# Fix:       git diff -U0 --cached | idea-format --diff && git add -p
+# Needs idea-format on PATH (or IDEA_FORMAT_BIN) and a JDK 25 (IDEA_FORMAT_JAVA_HOME or java on PATH).
+
+set -u
+
+formatter="${IDEA_FORMAT_BIN:-idea-format}"
+command -v "$formatter" >/dev/null 2>&1 || [[ -x "$formatter" ]] || {
+    echo "pre-commit: idea-format not found (install it or set IDEA_FORMAT_BIN)" >&2
+    exit 2
+}
+
+cd "$(git rev-parse --show-toplevel)" || exit 2
+
+# Paths in the diff are relative to the repository root, which is the directory we are in now.
+diff_output=$(git diff --cached --no-ext-diff --diff-filter=AM -U0) || exit 2
+[[ -n "$diff_output" ]] || exit 0
+
+if ! "$formatter" --check --diff <<<"$diff_output"; then
+    echo >&2
+    echo "pre-commit: the lines above are not formatted. Format the changed lines with:" >&2
+    echo "    git diff -U0 --cached | idea-format --diff" >&2
+    exit 1
+fi

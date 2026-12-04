@@ -1,0 +1,8 @@
+{
+  "[java]": {
+    "editor.defaultFormatter": "OleksandrHavrysh.intellij-formatter",
+    "editor.formatOnSave": true,
+    "editor.formatOnSaveMode": "modifications"
+  },
+  "intellijFormatter.javaPath": "/path/to/jdk-25/bin/java"
+}

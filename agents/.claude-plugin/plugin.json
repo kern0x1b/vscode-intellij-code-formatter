@@ -1,0 +1,10 @@
+{
+  "name": "idea-format",
+  "version": "2026.3.1",
+  "description": "Formats the lines Claude just changed in a Java file with the IntelliJ IDEA formatter, using the .editorconfig of the project.",
+  "author": { "name": "kern0x1b", "url": "https://github.com/kern0x1b" },
+  "homepage": "https://github.com/kern0x1b/vscode-intellij-code-formatter/tree/main/agents",
+  "repository": "https://github.com/kern0x1b/vscode-intellij-code-formatter",
+  "license": "MIT",
+  "keywords": ["formatter", "intellij", "java", "editorconfig", "hooks"]
+}

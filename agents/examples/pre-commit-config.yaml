@@ -1,0 +1,11 @@
+# .pre-commit-config.yaml for the pre-commit framework (https://pre-commit.com).
+# It checks the changed lines of the staged files; idea-format and a JDK 25 must be installed.
+repos:
+  - repo: local
+    hooks:
+      - id: idea-format
+        name: idea-format (changed lines)
+        entry: ./agents/git/pre-commit
+        language: system
+        pass_filenames: false
+        always_run: true

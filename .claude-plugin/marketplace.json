@@ -1,0 +1,23 @@
+{
+  "name": "idea-format",
+  "owner": {
+    "name": "kern0x1b",
+    "url": "https://github.com/kern0x1b"
+  },
+  "plugins": [
+    {
+      "name": "idea-format",
+      "source": "./agents",
+      "description": "PostToolUse hook that formats the lines Claude changed with the IntelliJ IDEA formatter (needs the idea-format command and JDK 25).",
+      "version": "2026.3.1",
+      "license": "MIT",
+      "keywords": [
+        "formatter",
+        "intellij",
+        "java",
+        "editorconfig"
+      ]
+    }
+  ],
+  "description": "idea-format: the IntelliJ IDEA code formatter for AI agents."
+}

@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Tests of hooks/format-on-edit.sh and git/pre-commit against the real formatter (cli/build/libs/idea-format.jar).
+# Usage: agents/test/format-on-edit.test.sh   (build the jar first: ./gradlew :cli:fatJar)
+set -u
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+HOOK="$ROOT/agents/hooks/format-on-edit.sh"
+PRE_COMMIT="$ROOT/agents/git/pre-commit"
+export IDEA_FORMAT_BIN="$ROOT/cli/scripts/idea-format"
+[[ -f "$ROOT/cli/build/libs/idea-format.jar" ]] || { echo "build the jar first: ./gradlew :cli:fatJar" >&2; exit 1; }
+
+# The pre-commit test calls idea-format directly, so a JDK 25 must be reachable: CI has it on PATH,
+# a developer machine may only have the one Gradle downloaded.
+if [[ -z "${IDEA_FORMAT_JAVA_HOME:-}" ]] && [[ "$(java -version 2>&1 | head -n1 | cut -d'"' -f2 | cut -d. -f1)" -lt 25 ]]; then
+    for candidate in "$HOME"/.gradle/jdks/*25*/*/Contents/Home "$HOME"/.gradle/jdks/*25*/*; do
+        [[ -x "$candidate/bin/java" ]] && { export IDEA_FORMAT_JAVA_HOME="$candidate"; break; }
+    done
+fi
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+failures=0
+passed=0
+
+ok() { passed=$((passed + 1)); echo "ok   - $1"; }
+bad() { failures=$((failures + 1)); echo "FAIL - $1" >&2; }
+expect() { # expect <description> <condition exit status 0|1...> ; usage: expect "desc" command...
+    local description="$1"; shift
+    if "$@"; then ok "$description"; else bad "$description"; fi
+}
+contains() { grep -qF -- "$2" "$1"; }
+
+new_repo() {
+    local repo="$WORK/$1"
+    mkdir -p "$repo"
+    git -C "$repo" init -q
+    git -C "$repo" config user.email test@example.invalid
+    git -C "$repo" config user.name test
+    printf 'root = true\n\n[*]\nindent_style = space\nindent_size = 4\n' >"$repo/.editorconfig"
+    echo "$repo"
+}
+
+UNFORMATTED_BODY='class A {
+    int a;
+}
+'
+
+# 1. Claude Code, tracked file: only the changed lines are formatted
+repo=$(new_repo claude)
+printf '%s' "$UNFORMATTED_BODY" >"$repo/A.java"
+printf 'class B{int x;}\n' >"$repo/B.java"
+git -C "$repo" add -A && git -C "$repo" commit -qm init
+printf 'class A {\n    int a;\n    int  b ;\n}\n' >"$repo/A.java"
+echo "{\"cwd\":\"$repo\",\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$repo/A.java\"}}" | "$HOOK"
+status=$?
+expect "claude: exit 0" test "$status" -eq 0
+expect "claude: changed line formatted" contains "$repo/A.java" "    int b;"
+expect "claude: untouched file keeps its unformatted lines" contains "$repo/B.java" "class B{int x;}"
+
+# 2. a line the agent did not touch stays unformatted
+repo=$(new_repo untouched)
+printf 'class A {\n    int  a ;\n    int c;\n}\n' >"$repo/A.java"
+git -C "$repo" add -A && git -C "$repo" commit -qm init
+printf 'class A {\n    int  a ;\n    int  c2 ;\n}\n' >"$repo/A.java"
+echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/A.java\"}}" | "$HOOK"
+expect "range: touched line formatted" contains "$repo/A.java" "    int c2;"
+expect "range: untouched line left alone" contains "$repo/A.java" "    int  a ;"
+
+# 3. new untracked file: formatted completely
+repo=$(new_repo untracked)
+printf 'class N{int  a ;}\n' >"$repo/N.java"
+echo "{\"cwd\":\"$repo\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$repo/N.java\"}}" | "$HOOK"
+expect "untracked: whole file formatted" contains "$repo/N.java" "class N {"
+
+# 4. no change against HEAD: nothing happens
+repo=$(new_repo nochange)
+printf 'class  Z{}\n' >"$repo/Z.java"
+git -C "$repo" add -A && git -C "$repo" commit -qm init
+echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/Z.java\"}}" | "$HOOK"
+expect "no diff: file untouched" contains "$repo/Z.java" "class  Z{}"
+
+# 5. other extensions are ignored
+repo=$(new_repo other)
+printf 'a  =  1\n' >"$repo/x.txt"
+echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/x.txt\"}}" | "$HOOK"
+expect "non-java file ignored" test "$?" -eq 0
+
+# 6. Codex apply_patch: files come from the patch text, relative to cwd
+repo=$(new_repo codex)
+printf 'class C{int  a ;}\n' >"$repo/C.java"
+patch=$'*** Begin Patch\n*** Add File: C.java\n+class C{int  a ;}\n*** Delete File: gone.java\n*** End Patch'
+jq -n --arg cwd "$repo" --arg patch "$patch" '{cwd:$cwd,tool_name:"apply_patch",tool_input:{command:$patch}}' | "$HOOK"
+status=$?
+expect "codex: exit 0 (deleted file skipped)" test "$status" -eq 0
+expect "codex: patched file formatted" contains "$repo/C.java" "class C {"
+
+# 7. failures are loud: exit 2 and a message, never a silent skip
+repo=$(new_repo failures)
+err=$(echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/Missing.java\"}}" | "$HOOK" 2>&1 >/dev/null); status=$?
+expect "missing edited file: exit 2" test "$status" -eq 2
+expect "missing edited file: message" grep -q "not found" <<<"$err"
+printf 'class Q{}\n' >"$repo/Q.java"
+err=$(echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/Q.java\"}}" | IDEA_FORMAT_BIN=/nonexistent "$HOOK" 2>&1 >/dev/null); status=$?
+expect "bad IDEA_FORMAT_BIN: exit 2" test "$status" -eq 2
+err=$(echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/Q.java\"}}" | IDEA_FORMAT_JAVA_HOME=/nonexistent JAVA_HOME=/nonexistent PATH=/usr/bin:/bin HOME=/nonexistent "$HOOK" 2>&1 >/dev/null); status=$?
+expect "no JDK 25: exit 2 with a hint" test "$status" -eq 2
+expect "no JDK 25: message names IDEA_FORMAT_JAVA_HOME" grep -q "IDEA_FORMAT_JAVA_HOME" <<<"$err"
+echo 'not json' | "$HOOK" 2>/dev/null
+expect "garbage on stdin: exit 2" test "$?" -eq 2
+
+# 8. git pre-commit: checks only the staged changed lines
+repo=$(new_repo precommit)
+printf 'class A {\n    int  old ;\n}\n' >"$repo/A.java"
+git -C "$repo" add -A && git -C "$repo" commit -qm init
+(cd "$repo" && "$PRE_COMMIT") ; expect "pre-commit: nothing staged passes" test "$?" -eq 0
+printf 'class A {\n    int  old ;\n    int  fresh ;\n}\n' >"$repo/A.java"
+git -C "$repo" add A.java
+out=$(cd "$repo" && "$PRE_COMMIT" 2>&1); status=$?
+expect "pre-commit: badly formatted staged line fails" test "$status" -eq 1
+expect "pre-commit: reports file:line" grep -q "A.java:3" <<<"$out"
+expect "pre-commit: old unformatted line is not reported" bash -c '! grep -q "A.java:2" <<<"$1"' _ "$out"
+printf 'class A {\n    int  old ;\n    int fresh;\n}\n' >"$repo/A.java"
+git -C "$repo" add A.java
+(cd "$repo" && "$PRE_COMMIT") ; expect "pre-commit: formatted staged line passes" test "$?" -eq 0
+
+echo "$passed passed, $failures failed"
+[[ $failures -eq 0 ]]
