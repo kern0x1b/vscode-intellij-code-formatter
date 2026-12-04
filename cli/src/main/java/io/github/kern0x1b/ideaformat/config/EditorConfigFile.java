@@ -28,8 +28,8 @@ final class EditorConfigFile {
 
     /** Limit on the members of a {@code {n1..n2}} range and on wildcards per glob, keeping matching cheap. */
     private static final long MAX_RANGE_SIZE = 1000;
-    private static final int MAX_WILDCARDS = 16;
-    private static final int MAX_DOUBLE_WILDCARDS = 3;
+    private static final int MAX_WILDCARD_GROUPS = 6;
+    private static final int MAX_GLOB_LENGTH = 256;
 
     private record Section(Pattern pattern, Map<String, String> properties) {
     }
@@ -129,12 +129,11 @@ final class EditorConfigFile {
 
     /** Converts an EditorConfig section glob to a regular expression over the slash-separated relative path. */
     static Pattern globToPattern(String glob) {
-        if (glob.chars().filter(c -> c == '*').count() > MAX_WILDCARDS) {
+        // The glob becomes a backtracking regular expression: bound its size and the number of wildcard groups
+        // (a run of * counts once), or a hostile .editorconfig could hang the formatter.
+        if (glob.length() > MAX_GLOB_LENGTH
+                || Pattern.compile("\\*+").matcher(glob).results().count() > MAX_WILDCARD_GROUPS) {
             throw new IllegalArgumentException("Too many wildcards in .editorconfig glob '" + glob + "'");
-        }
-        // nested "**" groups make the regular expression backtrack exponentially
-        if (java.util.regex.Pattern.compile("\\*\\*+").matcher(glob).results().count() > MAX_DOUBLE_WILDCARDS) {
-            throw new IllegalArgumentException("Too many ** wildcards in .editorconfig glob '" + glob + "'");
         }
         var anchored = glob.contains("/");
         if (glob.startsWith("/")) {

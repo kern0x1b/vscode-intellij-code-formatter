@@ -294,11 +294,11 @@ class FormatterCliTest {
     @Test
     @DisplayName("a glob with many ** groups is rejected instead of hanging")
     void rejectsPathologicalGlob() throws IOException {
-        Files.writeString(workDir.resolve(".editorconfig"), "root = true\n[**a**a**a**a**a**ab]\nindent_size = 2\n");
+        Files.writeString(workDir.resolve(".editorconfig"), "root = true\n[*a*a*a*a*a*a*a*ab]\nindent_size = 2\n");
         var file = Files.writeString(workDir.resolve("I.java"), UGLY);
 
         assertEquals(2, run("--default-style", file.toString()));
 
-        assertTrue(stderr.toString().contains("Too many ** wildcards"), stderr.toString());
+        assertTrue(stderr.toString().contains("Too many wildcards"), stderr.toString());
     }
 }
