@@ -84,7 +84,6 @@ import java.util.Collections;
 import java.util.List;
 
 import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.debug;
-import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.skipped;
 import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.warn;
 
 /**
@@ -145,7 +144,7 @@ public class ServicesRegistrar {
 
         // Code style settings - factories for language-specific style configurations
         application.registerService(CodeStyleSettingsService.class, new CodeStyleSettingsProvider());
-        tryRegisterAppCodeStyleSettingsManager(application);
+        application.registerService(AppCodeStyleSettingsManager.class, new AppCodeStyleSettingsManager());
         application.registerService(CodeStyleSchemes.class, new CodeStyleSchemesService());
         // The Java comment formatter reads it to keep multi-line TODO comments indented
         application.registerService(TodoConfiguration.class, new StandaloneTodoConfiguration());
@@ -165,7 +164,7 @@ public class ServicesRegistrar {
         // PSI building infrastructure - required for parsing source code
         application.registerService(PsiBuilderFactory.class, new PsiBuilderFactoryImpl());
         application.registerService(DefaultASTFactory.class, new DefaultASTFactoryImpl());
-        tryRegisterPsiSyntaxBuilderFactory(application);
+        registerPsiSyntaxBuilderFactory(application);
 
         // Document commit - synchronizes document changes to PSI (no-op in standalone)
         application.registerService(DocumentCommitProcessor.class, new DocumentCommitService());
@@ -175,10 +174,10 @@ public class ServicesRegistrar {
         application.registerService(TransactionGuard.class, new TransactionGuardImpl());
         application.registerService(ProgressManager.class, new CoreProgressManager());
 
-        // IDEA 2025.x compatibility services (may not exist in older versions)
-        tryRegisterTransferredWriteActionService(application);
-        tryRegisterReadActionCache(application);
-        tryRegisterPluginProblemReporter(application);
+        // Services of the platform's syntax-based parsing and write-action infrastructure
+        registerTransferredWriteActionService(application);
+        registerReadActionCache(application);
+        registerPluginProblemReporter(application);
 
         debug(COMPONENT, "Application services registered");
     }
@@ -235,63 +234,50 @@ public class ServicesRegistrar {
         // Language injection support
         registerInjectedLanguageManager(project);
 
-        // IDEA 2025.x multiverse support
+        // Multiverse support
         registerCodeInsightContextManager(project);
 
         debug(COMPONENT, "Project services registered");
     }
 
-    private static void tryRegisterAppCodeStyleSettingsManager(HeadlessMockApplication application) {
-        try {
-            application.registerService(AppCodeStyleSettingsManager.class, new AppCodeStyleSettingsManager());
-            debug(COMPONENT, "Registered AppCodeStyleSettingsManager");
-        } catch (Exception e) {
-            // May fail in some IDEA versions where this class has different constructor
-            skipped(COMPONENT, "AppCodeStyleSettingsManager", e.getMessage());
-        }
-    }
-
     /**
-     * Registers PsiSyntaxBuilderFactory for IDEA 2025.x compatibility.
-     *
-     * <p>IDEA 2025.x introduced a new syntax-based parsing infrastructure that works
-     * alongside the traditional PSI parsing. This service bridges the two systems.</p>
+     * Registers PsiSyntaxBuilderFactory, which bridges the platform's syntax-based parsing and the PSI parsing.
      */
-    private static void tryRegisterPsiSyntaxBuilderFactory(HeadlessMockApplication application) {
-        tryRegisterService(application, "com.intellij.platform.syntax.psi.PsiSyntaxBuilderFactory",
+    private static void registerPsiSyntaxBuilderFactory(HeadlessMockApplication application) {
+        registerService(application, "com.intellij.platform.syntax.psi.PsiSyntaxBuilderFactory",
                 "com.intellij.platform.syntax.psi.PsiSyntaxBuilderFactoryImpl",
-                "IDEA 2025.x syntax builder support");
+                "Syntax builder support");
     }
 
-    private static void tryRegisterTransferredWriteActionService(HeadlessMockApplication application) {
-        tryRegisterService(application, "com.intellij.util.concurrency.TransferredWriteActionService",
+    private static void registerTransferredWriteActionService(HeadlessMockApplication application) {
+        registerService(application, "com.intellij.util.concurrency.TransferredWriteActionService",
                 SimpleTransferredWriteActionService.class,
                 "Write action transfer support");
     }
 
     /**
-     * Registers ReadActionCache for IDEA 2025.x.
+     * Registers ReadActionCache.
      *
      * <p>ReadActionCache optimizes repeated read actions by caching results.
      * Not critical for formatting but prevents NPE in some code paths.</p>
      */
-    private static void tryRegisterReadActionCache(HeadlessMockApplication application) {
-        tryRegisterService(application, "com.intellij.psi.util.ReadActionCache",
+    private static void registerReadActionCache(HeadlessMockApplication application) {
+        registerService(application, "com.intellij.psi.util.ReadActionCache",
                 "com.intellij.openapi.application.impl.ReadActionCacheImpl",
                 "Read action cache");
     }
 
-    private static void tryRegisterPluginProblemReporter(HeadlessMockApplication application) {
-        tryRegisterService(application, "com.intellij.diagnostic.PluginProblemReporter",
+    private static void registerPluginProblemReporter(HeadlessMockApplication application) {
+        registerService(application, "com.intellij.diagnostic.PluginProblemReporter",
                 "com.intellij.diagnostic.PluginProblemReporterImpl",
                 "Plugin problem reporter");
     }
 
     @SuppressWarnings("unchecked")
-    private static void tryRegisterService(HeadlessMockApplication application,
-                                           String serviceClassName,
-                                           String implClassName,
-                                           String description) {
+    private static void registerService(HeadlessMockApplication application,
+                                        String serviceClassName,
+                                        String implClassName,
+                                        String description) {
         try {
             var serviceClass = (Class<Object>) Class.forName(serviceClassName);
             var implClass = Class.forName(implClassName);
@@ -299,27 +285,22 @@ public class ServicesRegistrar {
             constructor.setAccessible(true);
             application.registerService(serviceClass, constructor.newInstance());
             debug(COMPONENT, "Registered " + description);
-        } catch (ClassNotFoundException e) {
-            // Expected - class doesn't exist in this IDEA version
-            skipped(COMPONENT, description, "class not found in this IDEA version");
-        } catch (Exception e) {
-            skipped(COMPONENT, description, e.getClass().getSimpleName() + ": " + e.getMessage());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("Cannot register " + description + " (did the platform build change?)", e);
         }
     }
 
     @SuppressWarnings("unchecked")
-    private static void tryRegisterService(HeadlessMockApplication application,
-                                           String serviceClassName,
-                                           Class<?> implClass,
-                                           String description) {
+    private static void registerService(HeadlessMockApplication application,
+                                        String serviceClassName,
+                                        Class<?> implClass,
+                                        String description) {
         try {
             var serviceClass = (Class<Object>) Class.forName(serviceClassName);
             application.registerService(serviceClass, implClass.getDeclaredConstructor().newInstance());
             debug(COMPONENT, "Registered " + description);
-        } catch (ClassNotFoundException e) {
-            skipped(COMPONENT, description, "class not found in this IDEA version");
-        } catch (Exception e) {
-            skipped(COMPONENT, description, e.getClass().getSimpleName() + ": " + e.getMessage());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("Cannot register " + description + " (did the platform build change?)", e);
         }
     }
 
@@ -349,10 +330,9 @@ public class ServicesRegistrar {
     }
 
     /**
-     * Registers CodeInsightContextManager for IDEA 2025.x multiverse support.
+     * Registers CodeInsightContextManager for the platform's multiverse support.
      *
-     * <p>IDEA 2025.x introduced "multiverse" for handling multiple contexts
-     * (e.g., different Kotlin/JVM targets). We create a proxy that returns
+     * <p>"Multiverse" handles multiple contexts (e.g., different Kotlin/JVM targets). We create a proxy that returns
      * empty/null for all methods since we don't need this for formatting.</p>
      */
     @SuppressWarnings("unchecked")
@@ -381,11 +361,8 @@ public class ServicesRegistrar {
             var proxy = Proxy.newProxyInstance(serviceClass.getClassLoader(), new Class<?>[]{serviceClass}, handler);
             project.registerService(serviceClass, proxy);
             debug(COMPONENT, "Registered CodeInsightContextManager proxy");
-        } catch (ClassNotFoundException e) {
-            // Expected in IDEA versions before 2025.x
-            skipped(COMPONENT, "CodeInsightContextManager", "class not found (pre-2025.x IDEA)");
-        } catch (Exception e) {
-            skipped(COMPONENT, "CodeInsightContextManager", e.getMessage());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("Cannot register the CodeInsightContextManager (did the platform build change?)", e);
         }
     }
 

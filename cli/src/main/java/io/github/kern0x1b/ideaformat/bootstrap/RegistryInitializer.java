@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.debug;
-import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.skipped;
 
 /**
  * Initializer for IntelliJ Platform registry keys required for formatting.
@@ -41,15 +40,11 @@ public class RegistryInitializer {
     /**
      * Initializes the IntelliJ Platform registry with required keys.
      *
-     * <p>Uses reflection because:</p>
-     * <ol>
-     *     <li>Registry API changed between IDEA versions (Kotlin rewrite)</li>
-     *     <li>Direct dependency would require version-specific code</li>
-     *     <li>Registry may not exist in all IntelliJ builds</li>
-     * </ol>
+     * <p>Uses reflection because the registry class is Kotlin: its keys are set through the {@code Companion} object.
+     * The key descriptor constructor changes between platform builds, so a build bump that breaks it ends the run
+     * here with an error instead of formatting without the keys.</p>
      *
-     * <p>If initialization fails, formatting still works but some edge cases
-     * may behave differently than in the IDE.</p>
+     * @throws IllegalStateException if the registry cannot be initialized
      */
     public static void initialize() {
         try {
@@ -61,10 +56,10 @@ public class RegistryInitializer {
             var companion = companionField.get(null);
             var companionClass = companion.getClass();
 
-            // RegistryKeyDescriptor(name, defaultValue, description, restartRequired, pluginId, overriddenValue)
+            // RegistryKeyDescriptor(name, defaultValue, description, restartRequired, overrides, pluginId, pluginDescriptorPath)
             var descriptorClass = Class.forName("com.intellij.openapi.util.registry.RegistryKeyDescriptor");
             var descriptorConstructor = descriptorClass.getConstructor(
-                    String.class, String.class, String.class, boolean.class, boolean.class, String.class);
+                    String.class, String.class, String.class, boolean.class, boolean.class, String.class, String.class);
 
             Map<String, Object> keys = new HashMap<>();
 
@@ -72,7 +67,7 @@ public class RegistryInitializer {
             keys.put("java.formatter.chained.calls.pre212.compatibility",
                     descriptorConstructor.newInstance(
                             "java.formatter.chained.calls.pre212.compatibility", "false",
-                            "Java formatter backward compatibility", false, false, null));
+                            "Java formatter backward compatibility", false, false, null, null));
 
             // Register keys and mark registry as loaded
             var setContributedKeysMethod = companionClass.getMethod("setContributedKeys", Map.class);
@@ -82,15 +77,8 @@ public class RegistryInitializer {
             markAsLoadedMethod.invoke(companion);
 
             debug(COMPONENT, "Registry initialized with " + keys.size() + " keys");
-        } catch (ClassNotFoundException e) {
-            // Registry class not found in this platform build
-            skipped(COMPONENT, "Registry initialization", "Registry class not found");
-        } catch (NoSuchFieldException e) {
-            // Kotlin Companion object not found - pre-Kotlin rewrite version
-            skipped(COMPONENT, "Registry initialization", "pre-Kotlin Registry API");
-        } catch (Exception e) {
-            // Other errors - log but continue
-            skipped(COMPONENT, "Registry initialization", e.getClass().getSimpleName() + ": " + e.getMessage());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("Cannot initialize the IntelliJ registry (did the platform build change?)", e);
         }
     }
 }

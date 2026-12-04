@@ -73,7 +73,9 @@ java --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang
      -Djava.awt.headless=true -jar idea-format.jar --check src/A.java
 ```
 
-Debug output of the bootstrap: `JAVA_TOOL_OPTIONS=-Dformatter.debug=true idea-format ...`.
+Debug output of the bootstrap (every registration step, and the extension points the platform had already registered):
+`JAVA_TOOL_OPTIONS=-Dformatter.debug=true idea-format ...`. Nothing the bootstrap needs is skipped silently: a step
+that fails (for example after a bump of `intellijBuild`) ends the run with an error and a stack trace.
 
 ## CI example
 

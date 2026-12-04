@@ -6,7 +6,6 @@ import com.intellij.openapi.extensions.impl.ExtensionsAreaImpl;
 import lombok.experimental.UtilityClass;
 
 import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.debug;
-import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.skipped;
 
 /**
  * Registrar for IntelliJ Platform extension points required for standalone formatting.
@@ -51,54 +50,54 @@ public class ExtensionPointsRegistrar {
         DescriptorExtensionPoints.registerAll(area, false);
 
         // Code style extension points - required for formatting settings management
-        registerSafe(area, "com.intellij.fileIndentOptionsProvider",
+        registerUnlessPresent(area, "com.intellij.fileIndentOptionsProvider",
                 "com.intellij.psi.codeStyle.FileIndentOptionsProvider");
-        registerSafe(area, "com.intellij.langCodeStyleSettingsProvider",
+        registerUnlessPresent(area, "com.intellij.langCodeStyleSettingsProvider",
                 "com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider");
-        registerSafe(area, "com.intellij.codeStyleSettingsProvider",
+        registerUnlessPresent(area, "com.intellij.codeStyleSettingsProvider",
                 "com.intellij.psi.codeStyle.CodeStyleSettingsProvider");
 
         // Formatting pipeline extension points
-        registerSafe(area, "com.intellij.lang.formatter",
+        registerUnlessPresent(area, "com.intellij.lang.formatter",
                 "com.intellij.formatting.FormattingModelBuilder");
-        registerSafe(area, "com.intellij.formattingService",
+        registerUnlessPresent(area, "com.intellij.formattingService",
                 "com.intellij.formatting.service.FormattingService");
-        registerSafe(area, "com.intellij.lang.formatter.restriction",
+        registerUnlessPresent(area, "com.intellij.lang.formatter.restriction",
                 "com.intellij.lang.LanguageFormattingRestriction");
 
         // Pre/post processors - modify code before/after main formatting pass
-        registerSafe(area, "com.intellij.externalFormatProcessor",
+        registerUnlessPresent(area, "com.intellij.externalFormatProcessor",
                 "com.intellij.psi.codeStyle.ExternalFormatProcessor");
-        registerSafe(area, "com.intellij.postFormatProcessor",
+        registerUnlessPresent(area, "com.intellij.postFormatProcessor",
                 "com.intellij.psi.impl.source.codeStyle.PostFormatProcessor");
-        registerSafe(area, "com.intellij.preFormatProcessor",
+        registerUnlessPresent(area, "com.intellij.preFormatProcessor",
                 "com.intellij.psi.impl.source.codeStyle.PreFormatProcessor");
 
         // PSI infrastructure extension points
-        registerSafe(area, "com.intellij.lang.parserDefinition",
+        registerUnlessPresent(area, "com.intellij.lang.parserDefinition",
                 "com.intellij.lang.ParserDefinition");
-        registerSafe(area, "com.intellij.fileType",
+        registerUnlessPresent(area, "com.intellij.fileType",
                 "com.intellij.openapi.fileTypes.FileType");
-        registerSafe(area, "com.intellij.lang.psiAugmentProvider",
+        registerUnlessPresent(area, "com.intellij.lang.psiAugmentProvider",
                 "com.intellij.psi.augment.PsiAugmentProvider");
-        registerSafe(area, "com.intellij.psi.treeChangePreprocessor",
+        registerUnlessPresent(area, "com.intellij.psi.treeChangePreprocessor",
                 "com.intellij.psi.impl.PsiTreeChangePreprocessor");
 
         // Document and smart pointer extension points
-        registerSafe(area, "com.intellij.documentWriteAccessGuard",
+        registerUnlessPresent(area, "com.intellij.documentWriteAccessGuard",
                 "com.intellij.openapi.editor.impl.DocumentWriteAccessGuard");
-        registerSafe(area, "com.intellij.smartPointer.anchorProvider",
+        registerUnlessPresent(area, "com.intellij.smartPointer.anchorProvider",
                 "com.intellij.psi.impl.smartPointers.SmartPointerAnchorProvider");
 
 
-        // IDEA 2025.x multiverse support (for multi-context code insight)
-        registerSafe(area, "com.intellij.multiverseEnabler",
+        // Multiverse support (for multi-context code insight)
+        registerUnlessPresent(area, "com.intellij.multiverseEnabler",
                 "com.intellij.codeInsight.multiverse.MultiverseEnabler");
 
         // Meta language and injection support
-        registerSafe(area, "com.intellij.metaLanguage",
+        registerUnlessPresent(area, "com.intellij.metaLanguage",
                 "com.intellij.lang.MetaLanguage");
-        registerSafe(area, "com.intellij.languageInjector",
+        registerUnlessPresent(area, "com.intellij.languageInjector",
                 "com.intellij.psi.LanguageInjector");
 
         debug(COMPONENT, "Application extension points registered");
@@ -121,39 +120,39 @@ public class ExtensionPointsRegistrar {
         DescriptorExtensionPoints.registerAll(projectArea, true);
 
         // PSI tree change listeners - notified when PSI structure changes during formatting
-        registerSafe(projectArea, "com.intellij.psi.treeChangePreprocessor",
+        registerUnlessPresent(projectArea, "com.intellij.psi.treeChangePreprocessor",
                 "com.intellij.psi.impl.PsiTreeChangePreprocessor");
-        registerSafe(projectArea, "com.intellij.psi.treeChangeListener",
+        registerUnlessPresent(projectArea, "com.intellij.psi.treeChangeListener",
                 "com.intellij.psi.PsiTreeChangeListener");
 
         // Multi-host injection - for languages embedded in other languages (e.g., SQL in Java strings)
-        registerSafe(projectArea, "com.intellij.multiHostInjector",
+        registerUnlessPresent(projectArea, "com.intellij.multiHostInjector",
                 "com.intellij.lang.injection.MultiHostInjector");
 
         debug(COMPONENT, "Project extension points registered");
     }
 
     /**
-     * Safely registers an extension point, ignoring failures.
+     * Registers an extension point unless the platform classes have already registered it.
      *
-     * <p>Some extension points may already be registered by IntelliJ core classes,
-     * or may not exist in certain IntelliJ versions. We use INTERFACE kind which
-     * allows multiple extensions to be registered for the same point.</p>
+     * <p>Several points (for example {@code com.intellij.fileType}) are registered by the platform itself when its
+     * area is created; registering them again would fail, so the existing point is kept. That is not a skipped
+     * feature, and it is shown with {@code -Dformatter.debug=true}. Any other failure stops the run. We use INTERFACE
+     * kind which allows multiple extensions to be registered for the same point.</p>
      *
      * @param area           the extension area (application or project level)
      * @param name           the extension point name (e.g., "com.intellij.lang.formatter")
      * @param interfaceClass the interface class that extensions must implement
      */
-    private static void registerSafe(ExtensionsAreaImpl area, String name, String interfaceClass) {
+    private static void registerUnlessPresent(ExtensionsAreaImpl area, String name, String interfaceClass) {
         try {
             if (area.hasExtensionPoint(name)) {
-                skipped(COMPONENT, "Extension point " + name, "already registered");
+                debug(COMPONENT, "Extension point " + name + " already registered by the platform, kept");
                 return;
             }
             area.registerExtensionPoint(name, interfaceClass, ExtensionPoint.Kind.INTERFACE, true);
         } catch (Exception e) {
-            // Expected for some extension points in older IDEA versions or when interface class not found
-            skipped(COMPONENT, "Extension point " + name, e.getClass().getSimpleName());
+            throw new IllegalStateException("Cannot register the extension point " + name, e);
         }
     }
 }

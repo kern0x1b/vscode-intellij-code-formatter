@@ -45,6 +45,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   run (an earlier regular-expression translation did, and its complexity budget did not prevent it). A glob longer than
   256 characters, an empty or reversed character class, a numeric range of 1000 members or more (or with a bound of
   more than 15 digits) and a glob that compiles to more than 20000 instructions are still rejected.
+- The platform bootstrap no longer skips failed steps silently. The Java formatter's registry key was never set on
+  platform 263 (the descriptor constructor had changed and the failure was hidden); it is set now, with identical output
+  on all fixtures. A service, extension point, syntax definition or converter that cannot be registered now ends the
+  run with an error instead of a quietly different format. Extension points the platform has already registered are
+  kept and listed with `-Dformatter.debug=true`, the documented debug switch, which now shows every step.
+- Removed unused code (`BootstrapLogger.trace` and the undocumented `formatter.trace` switch, `registerLanguageForFile`,
+  `FormatterBootstrap.getRootDisposable` and `isInitialized`) and the comments about IDEA 2025.x compatibility.
 
 ### Added
 - `intellijFormatter.codeStylePath` pointing to a missing file is an error that names the path.

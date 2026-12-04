@@ -49,7 +49,6 @@ import java.util.List;
 import java.util.Set;
 
 import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.debug;
-import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.skipped;
 import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.warn;
 
 /**
@@ -77,27 +76,6 @@ public class LanguageExtensionsRegistrar {
         JSON,
         YAML,
         PROPERTIES
-    }
-
-    /**
-     * Registers only the language needed for the given file.
-     * This is the preferred method for lazy loading.
-     *
-     * @param fileName the file name to determine language
-     * @param extensionArea the application extension area
-     * @param rootDisposable the root disposable
-     * @return true if a language was registered, false if already registered or unsupported
-     */
-    public static synchronized boolean registerLanguageForFile(String fileName,
-                                                               ExtensionsAreaImpl extensionArea,
-                                                               Disposable rootDisposable) {
-        var group = getLanguageGroupForFile(fileName);
-        if (group == null) {
-            debug(COMPONENT, "No language group for file: " + fileName);
-            return false;
-        }
-
-        return registerLanguageGroup(group, extensionArea, rootDisposable);
     }
 
     /**
@@ -380,10 +358,9 @@ public class LanguageExtensionsRegistrar {
 
             var addMethod = syntaxDefinitions.getClass().getMethod("addExplicitExtension", Language.class, Object.class);
             addMethod.invoke(syntaxDefinitions, language, syntaxDefInstance);
-        } catch (ClassNotFoundException e) {
-            skipped(COMPONENT, "SyntaxDefinition for " + language.getID(), "IDEA 2025.x API not available");
-        } catch (Exception e) {
-            skipped(COMPONENT, "SyntaxDefinition for " + language.getID(), e.getMessage());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("Cannot register the syntax definition " + className + " for " + language.getID()
+                    + " (did the platform build change?)", e);
         }
     }
 
@@ -419,9 +396,9 @@ public class LanguageExtensionsRegistrar {
 
             var addMethod = converters.getClass().getMethod("addExplicitExtension", Language.class, Object.class);
             addMethod.invoke(converters, language, factoryProxy);
-        } catch (ClassNotFoundException e) {
-            skipped(COMPONENT, "ElementTypeConverter for " + language.getID(), "class not found");
-        } catch (Exception e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            debug(COMPONENT, "Composite ElementTypeConverter for " + language.getID() + " not possible (" + e
+                    + "), registering the factory itself");
             tryRegisterElementTypeConverterSimple(language, className);
         }
     }
@@ -437,8 +414,9 @@ public class LanguageExtensionsRegistrar {
 
             var addMethod = converters.getClass().getMethod("addExplicitExtension", Language.class, Object.class);
             addMethod.invoke(converters, language, languageFactory);
-        } catch (Exception e) {
-            skipped(COMPONENT, "ElementTypeConverter (simple) for " + language.getID(), e.getMessage());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("Cannot register the element type converter " + className + " for "
+                    + language.getID() + " (did the platform build change?)", e);
         }
     }
 

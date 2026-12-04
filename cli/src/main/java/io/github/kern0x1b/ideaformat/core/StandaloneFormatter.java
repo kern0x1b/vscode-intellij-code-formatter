@@ -288,15 +288,11 @@ public class StandaloneFormatter {
             if (psiFile == null) {
                 var parserDef = LanguageParserDefinitions.INSTANCE.forLanguage(language);
                 if (parserDef != null) {
-                    try {
-                        var virtualFile = new LightVirtualFile(fileName, language, code);
-                        var viewProvider = new SingleRootFileViewProvider(
-                                PsiManager.getInstance(getProject()), virtualFile, true);
-                        psiFile = parserDef.createFile(viewProvider);
-                    } catch (Exception e) {
-                        BootstrapLogger.skipped(COMPONENT, "ParserDefinition file creation",
-                                e.getClass().getSimpleName());
-                    }
+                    // a failure here is a formatting error of this file, reported by the caller
+                    var virtualFile = new LightVirtualFile(fileName, language, code);
+                    var viewProvider = new SingleRootFileViewProvider(
+                            PsiManager.getInstance(getProject()), virtualFile, true);
+                    psiFile = parserDef.createFile(viewProvider);
                 }
             }
         }

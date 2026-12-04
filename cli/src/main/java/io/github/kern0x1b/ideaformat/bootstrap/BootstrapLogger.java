@@ -11,15 +11,16 @@ import java.time.format.DateTimeFormatter;
  *
  * <p>This logger is used during IntelliJ Platform initialization when the standard
  * logging infrastructure is not yet available. It provides debug-level logging
- * that can be enabled via system property {@code formatter.debug=true}.</p>
+ * that can be enabled via the system property {@code formatter.debug=true}.</p>
  *
  * <h2>Enabling Debug Output</h2>
  * <pre>{@code
  * java -Dformatter.debug=true -jar formatter.jar MyClass.java
  * }</pre>
  *
- * <p>In production mode, only warnings and errors are logged to stderr.
- * Debug and trace messages are suppressed unless explicitly enabled.</p>
+ * <p>Warnings and errors always go to stderr; debug messages (every registration step, including the platform's
+ * extension points that are kept because they already exist) only with {@code -Dformatter.debug=true}.
+ * Nothing the bootstrap needs is skipped silently: a failed step stops the run.</p>
  *
  * @see FormatterBootstrap
  */
@@ -27,7 +28,6 @@ import java.time.format.DateTimeFormatter;
 public class BootstrapLogger {
 
     private static final boolean DEBUG_ENABLED = Boolean.getBoolean("formatter.debug");
-    private static final boolean TRACE_ENABLED = Boolean.getBoolean("formatter.trace");
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
     private static final PrintStream OUT = System.err;
 
@@ -40,19 +40,6 @@ public class BootstrapLogger {
     public static void debug(String component, String message) {
         if (DEBUG_ENABLED) {
             log("DEBUG", component, message);
-        }
-    }
-
-    /**
-     * Logs a trace message for detailed diagnostics.
-     * Only printed when {@code -Dformatter.trace=true}.
-     *
-     * @param component the component name
-     * @param message   the message to log
-     */
-    public static void trace(String component, String message) {
-        if (TRACE_ENABLED) {
-            log("TRACE", component, message);
         }
     }
 
@@ -77,20 +64,6 @@ public class BootstrapLogger {
         log("WARN", component, message + " - " + throwable.getClass().getSimpleName() + ": " + throwable.getMessage());
         if (DEBUG_ENABLED) {
             throwable.printStackTrace(OUT);
-        }
-    }
-
-    /**
-     * Logs a skipped operation (expected failure during optional feature registration).
-     * Only printed when debug is enabled.
-     *
-     * @param component the component name
-     * @param operation the operation that was skipped
-     * @param reason    why it was skipped (e.g., "class not found")
-     */
-    public static void skipped(String component, String operation, String reason) {
-        if (TRACE_ENABLED) {
-            log("SKIP", component, operation + " - " + reason);
         }
     }
 

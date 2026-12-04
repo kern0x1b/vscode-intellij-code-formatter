@@ -132,15 +132,6 @@ public class FormatterBootstrap {
     }
 
     /**
-     * Returns the root disposable.
-     * Used internally for registering extensions with proper lifecycle.
-     */
-    public static Disposable getRootDisposable() {
-        ensureInitialized();
-        return rootDisposable;
-    }
-
-    /**
      * Returns the mock project instance used for formatting operations.
      *
      * @return the mock project
@@ -160,15 +151,6 @@ public class FormatterBootstrap {
     public static HeadlessMockApplication getApplication() {
         ensureInitialized();
         return application;
-    }
-
-    /**
-     * Checks whether the bootstrap has been initialized.
-     *
-     * @return {@code true} if initialized, {@code false} otherwise
-     */
-    public static boolean isInitialized() {
-        return initialized;
     }
 
     /**

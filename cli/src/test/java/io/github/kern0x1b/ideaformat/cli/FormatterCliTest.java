@@ -304,6 +304,16 @@ class FormatterCliTest {
         assertEquals(1, exitCode, stderr.toString());
     }
 
+    @Test
+    @DisplayName("a normal run writes nothing to stderr: no silent skips and no noise from the bootstrap")
+    void normalRunHasQuietStderr() throws IOException {
+        var file = Files.writeString(workDir.resolve("Quiet.java"), UGLY);
+
+        assertEquals(0, run("--default-style", file.toString()), stderr.toString());
+
+        assertEquals("", stderr.toString());
+    }
+
     private static final String MONOREPO_YAML_STYLE = "root = true\n[*.yaml]\nindent_size = 2\n"
             + "ij_yaml_indent_sequence_value = true\nij_yaml_spaces_within_braces = true\nij_yaml_spaces_within_brackets = true\n";
 
