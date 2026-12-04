@@ -124,6 +124,11 @@ tasks.register<Jar>("fatJar") {
     }
 
     from(sourceSets["main"].output)
+    // The license texts travel with the classes: this project's MIT license, the Apache License 2.0 of the bundled
+    // IntelliJ platform classes, and the NOTICE (the platform modules ship no NOTICE of their own).
+    into("META-INF") {
+        from(rootProject.layout.projectDirectory.files("LICENSE", "LICENSE-APACHE-2.0", "NOTICE"))
+    }
 
     val logDirectory = layout.buildDirectory.dir("profile")
     inputs.dir(logDirectory)

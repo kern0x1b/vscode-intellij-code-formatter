@@ -64,6 +64,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a release carries the archive, which v2026.3.1 does not, and the release workflow creates a draft that has to be
   published by hand. The `--default-style` exception of the VS Code extension is named next to the "no silent
   fallbacks" rule in the README and `CONTRIBUTING.md`.
+- Licenses: the Apache License 2.0 text (`LICENSE-APACHE-2.0`) and the `NOTICE` are inside the jar (`META-INF`), the
+  release archive and the `.vsix`, next to the MIT `LICENSE` (the jar had none, the `.vsix` had only the MIT text and
+  no NOTICE). `NOTICE` no longer claims that upstream NOTICE files stay inside the jar: the platform modules ship none
+  and the slim jar copies no license files of other bundled libraries, which it now says. `licenseFilesTest` checks all
+  three artifacts.
 
 ### Added
 - CLI: `--` ends the options, so a file whose name starts with `-` can be passed as an argument.

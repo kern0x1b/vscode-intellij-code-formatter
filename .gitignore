@@ -2,11 +2,13 @@
 .gradle/
 build/
 
-# Extension build output (the jar and LICENSE are copied in by Gradle)
+# Extension build output (the jar and the license files are copied in by Gradle)
 vscode-extension/node_modules/
 vscode-extension/out/
 vscode-extension/formatter/
 vscode-extension/LICENSE
+vscode-extension/LICENSE-APACHE-2.0
+vscode-extension/NOTICE
 vscode-extension/*.vsix
 vscode-extension/.vscode-test/
 

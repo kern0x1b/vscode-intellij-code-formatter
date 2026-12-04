@@ -61,15 +61,17 @@ val integrationTest = tasks.register<Exec>("integrationTest") {
     outputs.upToDateWhen { false }
 }
 
-// vsce wants the licence next to package.json; the single copy lives in the repository root.
+// vsce wants the licence next to package.json; the single copies live in the repository root. The .vsix also
+// carries the Apache License 2.0 text and the NOTICE for the IntelliJ platform classes inside the bundled jar.
+val licenseFiles = listOf("LICENSE", "LICENSE-APACHE-2.0", "NOTICE")
 val bundleLicense = tasks.register("bundleLicense") {
     group = "vscode"
-    description = "Copies LICENSE into the extension"
-    val source = rootProject.layout.projectDirectory.file("LICENSE")
-    val target = extensionDir.file("LICENSE")
-    inputs.file(source)
-    outputs.file(target)
-    doLast { source.asFile.copyTo(target.asFile, overwrite = true) }
+    description = "Copies LICENSE, LICENSE-APACHE-2.0 and NOTICE into the extension"
+    val sources = licenseFiles.map { rootProject.layout.projectDirectory.file(it) }
+    val targets = licenseFiles.map { extensionDir.file(it) }
+    inputs.files(sources)
+    outputs.files(targets)
+    doLast { sources.zip(targets).forEach { (source, target) -> source.asFile.copyTo(target.asFile, overwrite = true) } }
 }
 
 val vsix = tasks.register<Exec>("vsix") {
@@ -80,7 +82,7 @@ val vsix = tasks.register<Exec>("vsix") {
     commandLine("npm", "run", "package")
     inputs.dir(extensionDir.dir("out"))
     inputs.dir(extensionDir.dir("formatter"))
-    inputs.file(extensionDir.file("LICENSE"))
+    inputs.files(licenseFiles.map { extensionDir.file(it) })
     inputs.files(extensionDir.file("package.json"), extensionDir.file("README.md"), extensionDir.file("CHANGELOG.md"))
     outputs.file(extensionDir.file("intellij-formatter-${project.version}.vsix"))
 }
@@ -88,6 +90,6 @@ val vsix = tasks.register<Exec>("vsix") {
 tasks.named("assemble") { dependsOn(vsix) }
 
 tasks.named<Delete>("clean") {
-    delete("node_modules", "out", "formatter", "LICENSE")
+    delete("node_modules", "out", "formatter", *licenseFiles.toTypedArray())
     delete(fileTree(extensionDir) { include("*.vsix") })
 }

@@ -26,7 +26,7 @@ jobs:
       - name: Install xvfb, jq and shellcheck
         run: sudo apt-get update && sudo apt-get install -y xvfb jq shellcheck
       - name: Shell scripts
-        run: shellcheck cli/scripts/idea-format cli/install.sh cli/packaging/homebrew/render-formula.sh agents/hooks/format-on-edit.sh agents/git/pre-commit agents/test/format-on-edit.test.sh cli/test/install.test.sh cli/test/render-formula.test.sh
+        run: shellcheck cli/scripts/idea-format cli/install.sh cli/packaging/homebrew/render-formula.sh agents/hooks/format-on-edit.sh agents/git/pre-commit agents/test/format-on-edit.test.sh cli/test/install.test.sh cli/test/render-formula.test.sh cli/test/license-files.test.sh
       - name: Build and test (the extension runs in a real VS Code under xvfb)
         run: |
           export IDEA_FORMAT_TEST_OLD_JAVA="$JAVA_HOME/bin/java"

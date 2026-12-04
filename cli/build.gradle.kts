@@ -116,6 +116,7 @@ val releaseArchive = tasks.register<Tar>("releaseArchive") {
         from("scripts/idea-format") { into("bin"); filePermissions { unix("rwxr-xr-x") } }
         from(layout.buildDirectory.file("libs/idea-format.jar")) { into("libexec") }
         from(rootProject.layout.projectDirectory.file("LICENSE"))
+        from(rootProject.layout.projectDirectory.file("LICENSE-APACHE-2.0"))
         from(rootProject.layout.projectDirectory.file("NOTICE"))
     }
 }

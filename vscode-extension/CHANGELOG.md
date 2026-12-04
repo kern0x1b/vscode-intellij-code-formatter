@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `java.util.concurrent` is opened for the JVM, as in the command line tool.
 
 ### Changed
+- The package carries `LICENSE-APACHE-2.0` and `NOTICE` (the bundled jar holds unmodified Apache-2.0 IntelliJ platform classes).
 - README rewritten; Marketplace description, keywords and links updated.
 
 ## [2026.3.1] - 2026-12-04

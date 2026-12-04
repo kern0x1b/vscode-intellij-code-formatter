@@ -5,8 +5,13 @@ This product bundles and is built from parts of IntelliJ IDEA Community Edition,
 modules published by JetBrains in its Maven repository (https://www.jetbrains.com/intellij-repository/releases).
 IntelliJ IDEA Community Edition is Copyright JetBrains s.r.o. and licensed under the Apache License,
 Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). The bundled classes are unmodified; the slim jar
-only leaves out the classes a formatting run does not load. The upstream NOTICE files stay inside the jar
-where the modules ship them.
+only leaves out the classes a formatting run does not load.
+
+The text of the Apache License 2.0 is in the file LICENSE-APACHE-2.0, and this NOTICE and the MIT LICENSE of this
+project are shipped with it in every distribution: in the jar (under META-INF), in the release archive (idea-format-<version>.tar.gz)
+and in the VS Code extension (.vsix). The IntelliJ platform modules carry no NOTICE file of their own, and the slim
+jar copies none of the license files of the other libraries it bundles; those libraries are listed by
+`./gradlew :cli:dependencies --configuration runtimeClasspath` and keep the licenses their projects declare.
 
 The test inputs in cli/src/profile/corpus and cli/src/test/resources/reference are taken unchanged from the
 formatter tests of https://github.com/JetBrains/intellij-community (Apache License 2.0, Copyright JetBrains s.r.o.).
