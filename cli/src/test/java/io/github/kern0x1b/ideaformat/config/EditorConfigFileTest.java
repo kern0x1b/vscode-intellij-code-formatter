@@ -105,4 +105,31 @@ class EditorConfigFileTest {
         org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("\\{*a*"));
         org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("\\**[*]a*"));
     }
+
+    @Test
+    @DisplayName("an escaped comma, brace or a bracket class never splits or closes a {a,b} choice")
+    void alternativesAreSplitTheSameWayEverywhere() {
+        // the escaped comma is part of the first alternative, so the choice is "a,b" or "c"
+        var escapedComma = EditorConfigFile.globToPattern("{a\\,b,c}");
+        assertTrue(escapedComma.matcher("a,b").matches());
+        assertTrue(escapedComma.matcher("c").matches());
+        assertFalse(escapedComma.matcher("a").matches());
+        assertFalse(escapedComma.matcher("b").matches());
+        // the escaped brace does not close the choice
+        var escapedBrace = EditorConfigFile.globToPattern("{a\\},b}");
+        assertTrue(escapedBrace.matcher("a}").matches());
+        assertTrue(escapedBrace.matcher("b").matches());
+        // a comma and a closing brace inside a character class are literal
+        var classWithComma = EditorConfigFile.globToPattern("{[,]a,b}");
+        assertTrue(classWithComma.matcher(",a").matches());
+        assertTrue(classWithComma.matcher("b").matches());
+        assertFalse(classWithComma.matcher("a").matches());
+        var classWithBrace = EditorConfigFile.globToPattern("{[}]a,b}");
+        assertTrue(classWithBrace.matcher("}a").matches());
+        assertTrue(classWithBrace.matcher("b").matches());
+        // the wildcard count reads the same alternatives: "a\\,*" is one alternative with one wildcard
+        org.junit.jupiter.api.Assertions.assertEquals(1, EditorConfigFile.wildcardGroups("{a\\,*,b}"));
+        org.junit.jupiter.api.Assertions.assertEquals(1, EditorConfigFile.wildcardGroups("{[,]*,b}"));
+        org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("{a*,b}*"));
+    }
 }

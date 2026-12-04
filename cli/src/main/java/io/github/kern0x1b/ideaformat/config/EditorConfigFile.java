@@ -173,28 +173,13 @@ final class EditorConfigFile {
                     i++;
                 }
             } else if (c == '[') {
-                var close = glob.indexOf(']', i + 1);
-                if (close >= 0 && close < to) {
-                    i = close;
-                }
+                i = skipCharacterClass(glob, i, to);
             } else if (c == '{') {
                 var close = matchingBrace(glob, i, to);
                 if (close >= 0) {
                     var largest = 0;
-                    var depth = 0;
-                    var alternativeStart = i + 1;
-                    for (var j = i + 1; j <= close; j++) {
-                        var inside = j < close ? glob.charAt(j) : ',';
-                        if (inside == '\\') {
-                            j++;
-                        } else if (inside == '{') {
-                            depth++;
-                        } else if (inside == '}') {
-                            depth--;
-                        } else if (inside == ',' && depth == 0) {
-                            largest = Math.max(largest, wildcardGroups(glob, alternativeStart, j));
-                            alternativeStart = j + 1;
-                        }
+                    for (var alternative : splitAlternatives(glob, i, close)) {
+                        largest = Math.max(largest, wildcardGroups(glob, alternative[0], alternative[1]));
                     }
                     total += largest;
                     i = close;
@@ -257,21 +242,11 @@ final class EditorConfigFile {
                             out.append(')');
                         } else {
                             out.append("(?:");
-                            var start = i + 1;
-                            var depth = 0;
-                            for (var j = i + 1; j < close; j++) {
-                                var d = glob.charAt(j);
-                                if (d == '{') {
-                                    depth++;
-                                } else if (d == '}') {
-                                    depth--;
-                                } else if (d == ',' && depth == 0) {
-                                    translate(glob, out, start, j);
-                                    out.append('|');
-                                    start = j + 1;
-                                }
+                            var alternatives = splitAlternatives(glob, i, close);
+                            for (var k = 0; k < alternatives.size(); k++) {
+                                out.append(k > 0 ? "|" : "");
+                                translate(glob, out, alternatives.get(k)[0], alternatives.get(k)[1]);
                             }
-                            translate(glob, out, start, close);
                             out.append(')');
                         }
                         i = close;
@@ -287,12 +262,24 @@ final class EditorConfigFile {
         }
     }
 
+    /** The index of the {@code ]} closing the character class opened at {@code open}, or {@code open} if none. */
+    private static int skipCharacterClass(String glob, int open, int limit) {
+        var close = glob.indexOf(']', open + 1);
+        return close >= 0 && close < limit ? close : open;
+    }
+
+    /**
+     * The index of the {@code }} closing the {@code {} at {@code open}, or -1 if it is unmatched. An escaped
+     * character and a character class are literal text, as in {@link #splitAlternatives}.
+     */
     private static int matchingBrace(String glob, int open, int limit) {
         var depth = 0;
         for (var i = open; i < limit; i++) {
             var c = glob.charAt(i);
             if (c == '\\') {
                 i++;
+            } else if (c == '[') {
+                i = skipCharacterClass(glob, i, limit);
             } else if (c == '{') {
                 depth++;
             } else if (c == '}' && --depth == 0) {
@@ -300,5 +287,33 @@ final class EditorConfigFile {
             }
         }
         return -1;
+    }
+
+    /**
+     * The {@code [from, to)} ranges of the top-level alternatives of the {@code {a,b}} choice between {@code open}
+     * and {@code close}. The single place that decides where an alternative ends, so that the wildcard count and
+     * the regular expression agree: escaped characters, character classes and nested groups never split.
+     */
+    private static List<int[]> splitAlternatives(String glob, int open, int close) {
+        var alternatives = new ArrayList<int[]>();
+        var start = open + 1;
+        var depth = 0;
+        for (var j = open + 1; j < close; j++) {
+            var c = glob.charAt(j);
+            if (c == '\\') {
+                j++;
+            } else if (c == '[') {
+                j = skipCharacterClass(glob, j, close);
+            } else if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth--;
+            } else if (c == ',' && depth == 0) {
+                alternatives.add(new int[] {start, j});
+                start = j + 1;
+            }
+        }
+        alternatives.add(new int[] {start, close});
+        return alternatives;
     }
 }
