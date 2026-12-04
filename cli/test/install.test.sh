@@ -11,11 +11,6 @@ IDEA_FORMAT_ARCHIVE="$archive" IDEA_FORMAT_PREFIX="$work/prefix" "$ROOT/cli/inst
 [[ -f "$work/prefix/libexec/idea-format.jar" ]] || { echo "FAIL - libexec jar missing" >&2; exit 1; }
 echo "ok   - installs bin/idea-format and libexec/idea-format.jar"
 
-if [[ -z "${IDEA_FORMAT_JAVA_HOME:-}" ]] && [[ "$(java -version 2>&1 | grep -m1 ' version "' | cut -d'"' -f2 | cut -d. -f1)" -lt 25 ]]; then
-    for candidate in "$HOME"/.gradle/jdks/*25*/*/Contents/Home "$HOME"/.gradle/jdks/*25*/*; do
-        [[ -x "$candidate/bin/java" ]] && { export IDEA_FORMAT_JAVA_HOME="$candidate"; break; }
-    done
-fi
 version=$("$work/prefix/bin/idea-format" --version)
 [[ "$version" == idea-format\ * ]] || { echo "FAIL - installed command does not run: $version" >&2; exit 1; }
 echo "ok   - the installed command runs ($version)"

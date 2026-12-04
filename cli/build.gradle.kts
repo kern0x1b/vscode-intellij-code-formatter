@@ -61,6 +61,10 @@ val installScriptTest = tasks.register<Exec>("installScriptTest") {
     dependsOn("releaseArchive")
     workingDir = rootProject.projectDir
     commandLine("bash", "cli/test/install.test.sh")
+    // the installed command runs on the JDK 25 of the build toolchain, wherever the machine keeps it
+    val toolchainJavaHome = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
+        .map { it.metadata.installationPath.asFile.absolutePath }
+    doFirst { environment("IDEA_FORMAT_JAVA_HOME", toolchainJavaHome.get()) }
     inputs.file("install.sh")
     inputs.dir(layout.buildDirectory.dir("distributions"))
     outputs.upToDateWhen { false }
