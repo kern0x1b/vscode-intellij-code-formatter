@@ -3,6 +3,7 @@ package com.intellij.formatter.config;
 import com.intellij.formatter.core.CodeStyleLoadException;
 import com.intellij.formatter.core.FormattingException;
 import com.intellij.formatter.core.StandaloneFormatter;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +17,21 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @DisplayName("Custom Config Tests")
 class CustomConfigTest {
+
+    @AfterEach
+    void forgetLoadedStyle() {
+        CodeStyleLoader.reset();
+    }
+
+    @Test
+    @DisplayName("Loaded 2-space style changes the formatting result")
+    void loadedStyleIsApplied() throws Exception {
+        CodeStyleLoader.loadFromFile(getResourcePath("code-style-2-spaces.xml"));
+
+        var actual = StandaloneFormatter.formatCode("class A{void m(){int x=1;}}", "A.java");
+
+        assertEquals("class A {\n  void m() {\n    int x = 1;\n  }\n}", actual);
+    }
 
     private String getResourcePath(String resourceName) {
         var url = getClass().getClassLoader().getResource(resourceName);
