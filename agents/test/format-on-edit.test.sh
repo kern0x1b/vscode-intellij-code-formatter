@@ -98,9 +98,20 @@ expect "missing edited file: message" grep -q "not found" <<<"$err"
 printf 'class Q{}\n' >"$repo/Q.java"
 err=$(echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/Q.java\"}}" | IDEA_FORMAT_BIN=/nonexistent "$HOOK" 2>&1 >/dev/null); status=$?
 expect "bad IDEA_FORMAT_BIN: exit 2" test "$status" -eq 2
-err=$(echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/Q.java\"}}" | IDEA_FORMAT_JAVA_HOME=/nonexistent JAVA_HOME=/nonexistent PATH=/usr/bin:/bin HOME=/nonexistent "$HOOK" 2>&1 >/dev/null); status=$?
-expect "no JDK 25: exit 2 with a hint" test "$status" -eq 2
-expect "no JDK 25: message names IDEA_FORMAT_JAVA_HOME" grep -q "IDEA_FORMAT_JAVA_HOME" <<<"$err"
+# The hook also looks in the system JDK folders; the case needs a machine without a JDK 25 there.
+system_jdk25=""
+for candidate in /Library/Java/JavaVirtualMachines/*/Contents/Home /usr/lib/jvm/*; do
+    [[ -x "$candidate/bin/java" ]] || continue
+    major=$("$candidate/bin/java" -version 2>&1 | grep -m1 ' version "' | cut -d'"' -f2 | cut -d. -f1)
+    [[ "$major" =~ ^[0-9]+$ && "$major" -ge 25 ]] && { system_jdk25="$candidate"; break; }
+done
+if [[ -n "$system_jdk25" ]]; then
+    echo "skip - no JDK 25: this machine has one in a system folder ($system_jdk25)"
+else
+    err=$(echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/Q.java\"}}" | IDEA_FORMAT_JAVA_HOME=/nonexistent JAVA_HOME=/nonexistent PATH=/usr/bin:/bin HOME=/nonexistent "$HOOK" 2>&1 >/dev/null); status=$?
+    expect "no JDK 25: exit 2 with a hint" test "$status" -eq 2
+    expect "no JDK 25: message names IDEA_FORMAT_JAVA_HOME" grep -q "IDEA_FORMAT_JAVA_HOME" <<<"$err"
+fi
 echo 'not json' | "$HOOK" 2>/dev/null
 expect "garbage on stdin: exit 2" test "$?" -eq 2
 
