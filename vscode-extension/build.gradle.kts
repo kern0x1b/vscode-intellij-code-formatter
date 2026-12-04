@@ -2,6 +2,7 @@
 //   ./gradlew :vscode-extension:build    -> vscode-extension/intellij-formatter-<version>.vsix
 plugins {
     base
+    `jvm-toolchains`
 }
 
 val extensionDir = layout.projectDirectory
@@ -42,6 +43,23 @@ val bundleFormatter = tasks.register<Copy>("bundleFormatter") {
     dependsOn(":cli:fatJar")
     from(project(":cli").layout.buildDirectory.file("libs/idea-format.jar"))
     into(extensionDir.dir("formatter"))
+}
+
+// Starts a real VS Code (downloaded once into vscode-extension/.vscode-test, or VSCODE_TEST_CACHE) and runs
+// src/integration inside it. On Linux without a display run the build under `xvfb-run -a`.
+// IDEA_FORMAT_TEST_OLD_JAVA, when set in the environment, enables the "Java older than 25" test.
+val integrationTest = tasks.register<Exec>("integrationTest") {
+    group = "verification"
+    description = "Runs the extension in a real VS Code against the bundled formatter"
+    dependsOn(compile, bundleFormatter)
+    workingDir = extensionDir.asFile
+    commandLine("npm", "run", "test:integration")
+    val java25 = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
+    doFirst { environment("IDEA_FORMAT_TEST_JAVA", java25.get().executablePath.asFile.absolutePath) }
+    inputs.dir(extensionDir.dir("src"))
+    inputs.dir(extensionDir.dir("test-fixtures"))
+    inputs.dir(extensionDir.dir("formatter"))
+    outputs.upToDateWhen { false }
 }
 
 // vsce wants the licence next to package.json; the single copy lives in the repository root.

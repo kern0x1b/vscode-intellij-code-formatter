@@ -65,3 +65,28 @@ export function runJava(javaPath: string, args: readonly string[]): Promise<Proc
         process.on('error', (error) => resolve({ exitCode: 1, stderr: error.message }));
     });
 }
+
+/**
+ * The configured code style file must exist: a typo must not silently switch the formatter to the default style.
+ * An empty setting means "no explicit style".
+ */
+export function requireExistingCodeStyle(configuredPath: string | undefined, exists: (file: string) => boolean): string | undefined {
+    if (!configuredPath) {
+        return undefined;
+    }
+    if (!exists(configuredPath)) {
+        throw new Error(`intellijFormatter.codeStylePath points to a file that does not exist: ${configuredPath}`);
+    }
+    return configuredPath;
+}
+
+/** Turns a failed run into a message that tells the user what to change. */
+export function describeFailure(javaPath: string, result: ProcessResult): string {
+    if (result.stderr.includes('ENOENT')) {
+        return `Java executable not found: ${javaPath}. Install Java 25 or newer and set intellijFormatter.javaPath.`;
+    }
+    if (result.stderr.includes('UnsupportedClassVersionError')) {
+        return `${javaPath} is too old: the formatter needs Java 25 or newer. Set intellijFormatter.javaPath to a Java 25+ executable.`;
+    }
+    return result.stderr || 'Formatting failed';
+}

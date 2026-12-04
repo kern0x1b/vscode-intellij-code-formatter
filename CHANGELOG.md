@@ -15,13 +15,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and finds the jar next to an installed script.
 - The documents were rewritten for the current feature set (no Kotlin or Groovy, no downloaded IDE).
 
+### Fixed
+- Java comments are formatted as in the IDE: one-line Javadoc becomes a block, `@param` descriptions are aligned,
+  a blank line separates the description from the tags (the IDE's comment formatter was not run before).
+- `.properties` files: line breaks between properties were lost and spaces around `=` were kept, because the node
+  factory of the properties language was not registered.
+- The shipped jar failed with `NoClassDefFoundError` on multi-line YAML scalars and on some HTML; the profile
+  now packs the complete Kotlin runtime and the YAML, HTML and text-utility packages.
+- A Java found through `JDK_JAVA_OPTIONS` ("Picked up ...") no longer breaks the Java version check of
+  `idea-format` and the hook.
+
 ### Added
 - `cli/install.sh` and a Homebrew formula (`cli/packaging/homebrew`); `./gradlew :cli:releaseArchive`.
 - `agents/`: a Claude Code plugin (PostToolUse hook formatting the lines an agent changed), a Codex hook, a git
   pre-commit hook, examples, and tests of the hooks.
 - `NOTICE` (Apache License 2.0 attribution for the bundled IntelliJ platform classes and the test fixtures),
   GitHub Actions workflows (CI, draft release), issue and pull request templates.
-- Tests for the extension (`npm test`): arguments, language list, JVM flags equal to the CLI's.
+- Tests for the extension: unit tests (`npm test`) and integration tests in a real VS Code
+  (`./gradlew :vscode-extension:integrationTest`, also part of `./gradlew test` and CI).
+- The Homebrew formula is a template; `cli/packaging/homebrew/render-formula.sh` fills in the release checksum and the
+  release workflow attaches the finished `idea-format.rb`.
+- The Gradle settings fetch JDK 25 when it is not installed (foojay toolchain resolver).
 
 ### Fixed
 - The VS Code extension no longer registers Kotlin, Groovy and Gradle files, which the formatter rejects.

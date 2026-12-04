@@ -1,6 +1,7 @@
 name: Release
 
-# Pushing a tag v<version> builds the artifacts and attaches them to a draft GitHub release.
+# Pushing a tag v<version> builds the artifacts and attaches them to a draft GitHub release:
+# the release archive and its checksum, the jar, the .vsix and the Homebrew formula with the real checksum.
 on:
   push:
     tags: ['v*']
@@ -13,21 +14,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: The tag must be the version in gradle.properties
+        run: |
+          version="$(sed -n 's/^version=//p' gradle.properties)"
+          test "${GITHUB_REF_NAME#v}" = "$version" || { echo "tag $GITHUB_REF_NAME does not match version=$version in gradle.properties" >&2; exit 1; }
+      # Gradle 8.5 cannot run on JDK 25; the build fetches the JDK 25 it needs (toolchain) by itself.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: gradle/actions/setup-gradle@v4
-      - run: sudo apt-get update && sudo apt-get install -y jq
-      - run: ./gradlew build test
-      - name: Checksums
+      - run: sudo apt-get update && sudo apt-get install -y xvfb jq
+      - name: Build and test
         run: |
+          export IDEA_FORMAT_TEST_OLD_JAVA="$JAVA_HOME/bin/java"
+          xvfb-run -a ./gradlew build test
+      - name: Checksum and Homebrew formula
+        run: |
+          version="${GITHUB_REF_NAME#v}"
           cd cli/build/distributions
-          sha256sum "idea-format-${GITHUB_REF_NAME#v}.tar.gz" > "idea-format-${GITHUB_REF_NAME#v}.tar.gz.sha256"
-          cat "idea-format-${GITHUB_REF_NAME#v}.tar.gz.sha256" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "idea-format-$version.tar.gz" > "idea-format-$version.tar.gz.sha256"
+          cat "idea-format-$version.tar.gz.sha256" >> "$GITHUB_STEP_SUMMARY"
+          ../../packaging/homebrew/render-formula.sh "$version" "$(cut -d' ' -f1 < "idea-format-$version.tar.gz.sha256")" > idea-format.rb
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,5 +47,6 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md" \
             "cli/build/distributions/idea-format-$version.tar.gz" \
             "cli/build/distributions/idea-format-$version.tar.gz.sha256" \
+            "cli/build/distributions/idea-format.rb" \
             "cli/build/libs/idea-format.jar" \
             "vscode-extension/intellij-formatter-$version.vsix"

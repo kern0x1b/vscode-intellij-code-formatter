@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `intellijFormatter.codeStylePath` pointing to a file that does not exist is an error now; it used to switch to the
+  default style silently.
+- A missing Java, or a Java older than 25, is reported with the setting to change (`intellijFormatter.javaPath`).
 - Kotlin, Groovy and Gradle files are no longer offered to the formatter (it rejects them, which showed an error
   on every format and took the default-formatter slot from other extensions). Their language settings and the
   unused `intellijFormatter.formatOnSave` setting are removed.

@@ -8,6 +8,7 @@ vscode-extension/out/
 vscode-extension/formatter/
 vscode-extension/LICENSE
 vscode-extension/*.vsix
+vscode-extension/.vscode-test/
 
 # IDE and OS
 .idea/
@@ -21,3 +22,4 @@ Thumbs.db
 
 # Local assistant state
 .claude/
+/.openidea/

@@ -16,7 +16,9 @@ import com.intellij.psi.PsiFileFactory;
 import com.intellij.psi.PsiManager;
 import com.intellij.psi.SingleRootFileViewProvider;
 import com.intellij.psi.codeStyle.CodeStyleManager;
+import com.intellij.lang.java.JavaLanguage;
 import com.intellij.psi.impl.source.PsiFileImpl;
+import com.intellij.psi.impl.source.codeStyle.FormatCommentsProcessor;
 import com.intellij.testFramework.LightVirtualFile;
 import lombok.experimental.UtilityClass;
 import org.jetbrains.annotations.NotNull;
@@ -169,6 +171,28 @@ public class StandaloneFormatter {
         }
         var textRange = range == null ? null
                 : new TextRange(LineText.getLineStartOffset(text, range.start()), LineText.getLineEndOffset(text, range.end()));
+        if (psiFile.getLanguage().is(JavaLanguage.INSTANCE)) {
+            // The IDE formats Java comments (aligned @param descriptions, one-line Javadoc) before the layout pass.
+            // The comment formatter edits the tree directly, so its result is read back as text and the layout
+            // pass runs on a fresh PSI file, which keeps the tree and its document consistent.
+            var commentRange = textRange != null ? textRange : new TextRange(0, text.length());
+            var holder = new Object[2];
+            var treeToFormat = psiFile.getNode();
+            executeOnEdt(() -> runWithSettings(project, settings, () -> CommandProcessor.getInstance().executeCommand(
+                    project,
+                    () -> getApplication().runWriteAction(() -> {
+                        holder[0] = new FormatCommentsProcessor().process(treeToFormat, commentRange);
+                        holder[1] = treeToFormat.getText();
+                    }),
+                    "Format Comments",
+                    null
+            )));
+            text = (String) holder[1];
+            if (textRange != null) {
+                textRange = (TextRange) holder[0];
+            }
+            psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, text, fileType);
+        }
         return extractText(reformat(psiFile, textRange, settings));
     }
 

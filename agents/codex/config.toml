@@ -1,9 +1,11 @@
-# The same hook as hooks.json, inline in ~/.codex/config.toml (or <repo>/.codex/config.toml for a trusted project).
+# The same hook as hooks.json, inline in $CODEX_HOME/config.toml (default ~/.codex/config.toml) or in
+# <repo>/.codex/config.toml of a trusted project. Use this file or hooks.json in one directory, not both:
+# Codex loads both and warns at startup.
 [[hooks.PostToolUse]]
-matcher = "apply_patch"
+matcher = "^apply_patch$"
 
 [[hooks.PostToolUse.hooks]]
 type = "command"
-command = '$HOME/.codex/hooks/format-on-edit.sh'
+command = '"${CODEX_HOME:-$HOME/.codex}/hooks/format-on-edit.sh"'
 timeout = 60
 statusMessage = "Formatting changed lines"

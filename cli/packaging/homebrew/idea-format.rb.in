@@ -1,11 +1,12 @@
-# Formula for the Homebrew tap (a separate repository named homebrew-<tap>, file Formula/idea-format.rb).
-# On every release replace `url` and `sha256` (the zeros are a placeholder); the real value is published
-# next to the archive as idea-format-<version>.tar.gz.sha256. See ../README.md.
+# Template of the Homebrew formula (a tap is a separate repository named homebrew-<tap>, file Formula/idea-format.rb).
+# Not a formula itself: render-formula.sh replaces the two placeholders (the url and the sha256 below) with the
+# values of a release.
+# The release workflow attaches the rendered idea-format.rb to the GitHub release. See ../README.md.
 class IdeaFormat < Formula
   desc "IntelliJ IDEA code formatter for Java, XML, HTML, JSON, YAML, properties"
   homepage "https://github.com/kern0x1b/vscode-intellij-code-formatter"
-  url "https://github.com/kern0x1b/vscode-intellij-code-formatter/releases/download/v2026.3.1/idea-format-2026.3.1.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  url "@URL@"
+  sha256 "@SHA256@"
   license "MIT"
 
   depends_on "openjdk@25"

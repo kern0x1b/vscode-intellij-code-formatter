@@ -1,6 +1,9 @@
 .vscode/**
 src/**
 out/test/**
+out/integration/**
+test-fixtures/**
+.vscode-test/**
 **/*.map
 **/*.ts
 tsconfig.json

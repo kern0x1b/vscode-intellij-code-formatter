@@ -41,7 +41,7 @@ if ! command -v "$JAVA_BIN" &> /dev/null; then
     exit 1
 fi
 
-JAVA_VERSION=$("$JAVA_BIN" -version 2>&1 | head -n1 | cut -d'"' -f2 | cut -d'.' -f1)
+JAVA_VERSION=$("$JAVA_BIN" -version 2>&1 | grep -m1 ' version "' | cut -d'"' -f2 | cut -d'.' -f1)
 if [[ ! "$JAVA_VERSION" =~ ^[0-9]+$ || "$JAVA_VERSION" -lt 25 ]]; then
     echo "Error: Java 25 or later required. Found: ${JAVA_VERSION:-unknown}" >&2
     exit 1

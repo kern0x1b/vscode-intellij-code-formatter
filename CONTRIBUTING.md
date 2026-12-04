@@ -17,12 +17,17 @@ cd vscode-intellij-code-formatter
 ./gradlew test       # every test
 ```
 
-Needs JDK 25 (Gradle downloads one if it is missing), Node.js 20+ with npm for the extension, and `bash` and `jq`
-for the hook tests. The first build downloads the IntelliJ platform modules from the JetBrains Maven repository;
+Gradle 8.5 must run on JDK 17-21 (it cannot run on 25); the build fetches the JDK 25 it needs by itself. Also needed:
+Node.js 20+ with npm for the extension, and `bash` and `jq` for the hook tests. The first build downloads the IntelliJ platform modules from the JetBrains Maven repository;
 no IDE is installed.
 
-Single parts: `./gradlew :cli:test`, `:vscode-extension:test`, `:agents:test`, `:cli:fatJar`,
-`:vscode-extension:vsix`. Lint the extension with `cd vscode-extension && npm run lint`.
+`./gradlew test` also runs the extension in a real VS Code (`:vscode-extension:integrationTest`): the first run
+downloads VS Code (set `VSCODE_TEST_CACHE` to choose where), it opens a window for a few seconds, and on Linux
+without a display it needs `xvfb-run -a ./gradlew test`. Set `IDEA_FORMAT_TEST_OLD_JAVA` to the path of a Java
+older than 25 to enable the "Java too old" test.
+
+Single parts: `./gradlew :cli:test`, `:vscode-extension:test`, `:vscode-extension:integrationTest`, `:agents:test`,
+`:cli:fatJar`, `:vscode-extension:vsix`. Lint the extension with `cd vscode-extension && npm run lint`.
 
 ## Rules of the repository
 

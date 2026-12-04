@@ -45,7 +45,7 @@ agents/            Claude Code plugin, Codex hook, git pre-commit, examples, tes
 ./gradlew test     # CLI, extension, hook and install-script tests
 ```
 
-Needs JDK 25 (Gradle downloads one if missing) and, for the extension, Node.js 20+ with npm.
+Gradle 8.5 runs on JDK 21 and fetches the JDK 25 the build needs by itself; the extension needs Node.js 20+ with npm.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## More

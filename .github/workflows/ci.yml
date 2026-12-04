@@ -10,20 +10,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Gradle 8.5 cannot run on JDK 25; the build fetches the JDK 25 it needs (toolchain) by itself.
+      # This JDK is also the "Java older than 25" of the extension's integration tests.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Install jq and shellcheck
-        run: sudo apt-get update && sudo apt-get install -y jq shellcheck
+      - name: Install xvfb, jq and shellcheck
+        run: sudo apt-get update && sudo apt-get install -y xvfb jq shellcheck
       - name: Shell scripts
-        run: shellcheck cli/scripts/idea-format cli/install.sh agents/hooks/format-on-edit.sh agents/git/pre-commit agents/test/format-on-edit.test.sh cli/test/install.test.sh
-      - name: Build and test
-        run: ./gradlew build test
+        run: shellcheck cli/scripts/idea-format cli/install.sh cli/packaging/homebrew/render-formula.sh agents/hooks/format-on-edit.sh agents/git/pre-commit agents/test/format-on-edit.test.sh cli/test/install.test.sh cli/test/render-formula.test.sh
+      - name: Build and test (the extension runs in a real VS Code under xvfb)
+        run: |
+          export IDEA_FORMAT_TEST_OLD_JAVA="$JAVA_HOME/bin/java"
+          xvfb-run -a ./gradlew build test
       - name: Lint the extension
         run: npm run lint
         working-directory: vscode-extension

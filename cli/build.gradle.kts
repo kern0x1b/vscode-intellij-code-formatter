@@ -67,6 +67,16 @@ val installScriptTest = tasks.register<Exec>("installScriptTest") {
 }
 tasks.test { dependsOn(installScriptTest) }
 
+val formulaScriptTest = tasks.register<Exec>("formulaScriptTest") {
+    group = "verification"
+    description = "Runs the Homebrew formula renderer against its template"
+    workingDir = rootProject.projectDir
+    commandLine("bash", "cli/test/render-formula.test.sh")
+    inputs.dir("packaging/homebrew")
+    inputs.file("test/render-formula.test.sh")
+}
+tasks.test { dependsOn(formulaScriptTest) }
+
 // Keep in sync with cli/scripts/idea-format and vscode-extension/src/formatterProcess.ts (vscode-extension/src/test/cliContract.test.ts checks it).
 val runtimeJvmFlags = listOf(
     "--add-opens", "java.base/java.lang=ALL-UNNAMED",

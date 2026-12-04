@@ -24,6 +24,7 @@ import com.intellij.lang.java.JavaParserDefinition;
 import com.intellij.lang.properties.PropertiesLanguage;
 import com.intellij.lang.properties.formatting.PropertiesFormattingModelBuilder;
 import com.intellij.lang.properties.parsing.PropertiesParserDefinition;
+import com.intellij.lang.properties.psi.impl.PropertiesASTFactory;
 import com.intellij.lang.xhtml.XHTMLLanguage;
 import com.intellij.lang.xhtml.XHTMLParserDefinition;
 import com.intellij.lang.xhtml.XhtmlFormattingModelBuilder;
@@ -334,6 +335,9 @@ public class LanguageExtensionsRegistrar {
 
         try {
             LanguageParserDefinitions.INSTANCE.addExplicitExtension(PropertiesLanguage.INSTANCE, new PropertiesParserDefinition());
+            // Creates the key and value nodes the properties formatting model looks for; without it only the
+            // separators are formatted and line breaks between properties are lost
+            LanguageASTFactory.INSTANCE.addExplicitExtension(PropertiesLanguage.INSTANCE, new PropertiesASTFactory());
             LanguageFormatting.INSTANCE.addExplicitExtension(PropertiesLanguage.INSTANCE, new PropertiesFormattingModelBuilder());
 
             registeredLanguages.add("PROPERTIES_INTERNAL");

@@ -40,7 +40,7 @@ find_formatter() {
 }
 
 java_major() {
-    "$1/bin/java" -version 2>&1 | head -n1 | cut -d'"' -f2 | cut -d. -f1
+    "$1/bin/java" -version 2>&1 | grep -m1 ' version "' | cut -d'"' -f2 | cut -d. -f1
 }
 
 # The formatter needs Java 25+. The first JDK that is new enough wins; JAVA_HOME often points at the

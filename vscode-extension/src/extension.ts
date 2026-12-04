@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { buildJavaArguments, LineRange, runJava } from './formatterProcess';
+import { buildJavaArguments, describeFailure, LineRange, requireExistingCodeStyle, runJava } from './formatterProcess';
 import { FILE_EXTENSION_BY_LANGUAGE, isSupportedLanguage, SUPPORTED_LANGUAGES } from './languages';
 
 const BUNDLED_JAR = path.join('formatter', 'idea-format.jar');
@@ -93,7 +93,7 @@ class IntelliJFormattingProvider implements
         if (!fs.existsSync(jarPath)) {
             throw new Error('Formatter JAR not found. Please reinstall the extension.');
         }
-        const codeStylePath = config.get<string>('codeStylePath');
+        const codeStylePath = requireExistingCodeStyle(config.get<string>('codeStylePath'), fs.existsSync);
 
         // The CLI formats files in place: give it a private temporary copy and read the result back.
         const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'intellij-format-'));
@@ -104,12 +104,13 @@ class IntelliJFormattingProvider implements
                 jarPath,
                 fileToFormat: tempFile,
                 realFilePath: document.uri.scheme === 'file' ? document.uri.fsPath : undefined,
-                codeStylePath: codeStylePath && fs.existsSync(codeStylePath) ? codeStylePath : undefined,
+                codeStylePath,
                 range
             });
-            const result = await runJava(config.get<string>('javaPath') || 'java', args);
+            const javaPath = config.get<string>('javaPath') || 'java';
+            const result = await runJava(javaPath, args);
             if (result.exitCode !== 0) {
-                throw new Error(result.stderr || 'Formatting failed');
+                throw new Error(describeFailure(javaPath, result));
             }
             return fs.readFileSync(tempFile, 'utf8');
         } finally {

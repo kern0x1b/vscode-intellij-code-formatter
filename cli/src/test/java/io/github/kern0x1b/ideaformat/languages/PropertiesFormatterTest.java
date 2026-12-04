@@ -5,6 +5,7 @@ import io.github.kern0x1b.ideaformat.core.StandaloneFormatter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -164,5 +165,13 @@ class PropertiesFormatterTest {
         var actual = StandaloneFormatter.formatCode(input, "empty.properties");
 
         assertTrue(actual.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Line breaks between properties are kept and the spaces around = are removed")
+    void keepsLineBreaksAndFormatsSeparators() throws FormattingException {
+        var actual = StandaloneFormatter.formatCode("a=1\nb = 2\nempty=\nc=3\n", "lines.properties");
+
+        assertEquals("a=1\nb=2\nempty=\nc=3\n", actual);
     }
 }

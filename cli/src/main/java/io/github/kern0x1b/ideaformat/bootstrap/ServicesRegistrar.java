@@ -19,7 +19,9 @@ import io.github.kern0x1b.ideaformat.services.project.ResolveScopeService;
 import io.github.kern0x1b.ideaformat.services.psi.InjectedLanguageService;
 import io.github.kern0x1b.ideaformat.services.psi.JavaPsiFacadeService;
 import io.github.kern0x1b.ideaformat.services.psi.PsiDocumentService;
+import io.github.kern0x1b.ideaformat.services.todo.StandaloneTodoConfiguration;
 import com.intellij.formatting.Formatter;
+import com.intellij.ide.todo.TodoConfiguration;
 import com.intellij.formatting.FormatterImpl;
 import com.intellij.formatting.FormattingProgressCallbackFactory;
 import com.intellij.lang.DefaultASTFactory;
@@ -145,6 +147,8 @@ public class ServicesRegistrar {
         application.registerService(CodeStyleSettingsService.class, new CodeStyleSettingsProvider());
         tryRegisterAppCodeStyleSettingsManager(application);
         application.registerService(CodeStyleSchemes.class, new CodeStyleSchemesService());
+        // The Java comment formatter reads it to keep multi-line TODO comments indented
+        application.registerService(TodoConfiguration.class, new StandaloneTodoConfiguration());
         LanguageCodeStyleSettingsProvider.mockLanguageCodeStyleSettingsProviderService(
                 (type, instance) -> registerAnyService(application, type, instance));
 

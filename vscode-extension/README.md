@@ -55,6 +55,9 @@ this one with *Format Document With...* or set it explicitly:
    Export it in IntelliJ: *Settings > Editor > Code Style > gear icon > Export > IntelliJ IDEA code style XML*.
 3. Neither: IntelliJ's built-in defaults.
 
+A `codeStylePath` that points to a missing file is reported as an error; the formatter never falls back to the
+defaults silently.
+
 ## Settings
 
 | Setting | Default | Description |

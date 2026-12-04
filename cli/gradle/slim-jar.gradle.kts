@@ -89,8 +89,8 @@ val profileClasses = tasks.register<ProfileClasses>("profileClasses") {
 // cannot cover every construct. All other packages are packed class by class.
 val completeClassPackagePrefixes = listOf(
     "com/intellij/psi/", "com/intellij/lang/", "com/intellij/formatting/", "com/intellij/json/",
-    "org/jetbrains/yaml/", "com/intellij/java/", "com/intellij/codeInsight/", "com/intellij/xml/",
-    "com/intellij/platform/syntax/", "com/siyeh/"
+    "org/jetbrains/yaml/", "com/intellij/yaml/", "com/intellij/java/", "com/intellij/codeInsight/", "com/intellij/xml/",
+    "com/intellij/platform/syntax/", "com/intellij/util/text/", "com/intellij/html/", "kotlin/", "com/siyeh/"
 )
 
 fun packageOf(classPath: String) = classPath.substringBeforeLast('/', "")

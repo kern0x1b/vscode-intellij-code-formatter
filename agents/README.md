@@ -44,23 +44,36 @@ It registers a `PostToolUse` hook for `Edit|Write|MultiEdit` ([hooks/hooks.json]
 Without the plugin, copy `hooks/format-on-edit.sh` to `.claude/hooks/` and merge
 [examples/claude-settings.json](examples/claude-settings.json) into `.claude/settings.json`.
 
+Checked live with Claude Code 2.1.336 (Claude Code): the plugin installed from the local marketplace into an empty config
+directory (`claude plugin marketplace add <path>`, `claude plugin install idea-format@idea-format`), then
+`claude -p` against a scripted local model API that reads a Java file and edits one line crookedly. With the plugin the
+edited line came out formatted and an untouched crooked line stayed; without it the crooked line stayed.
+
 ## Codex
 
-Codex runs hooks from `hooks.json` or `[hooks]` in `config.toml`, in `~/.codex` or in a trusted project's `.codex`.
-Codex edits files with the `apply_patch` tool; the hook takes the files from the patch text
-(`*** Add File:`, `*** Update File:`, `*** Move to:`).
+Codex edits files with the `apply_patch` tool, so the hook is a `PostToolUse` hook with the matcher `^apply_patch$`
+and takes the files from the patch text (`*** Add File:`, `*** Update File:`, `*** Move to:`).
 
 ```bash
-mkdir -p ~/.codex/hooks && cp agents/hooks/format-on-edit.sh ~/.codex/hooks/
-# then add codex/hooks.json to ~/.codex/hooks.json, or codex/config.toml to ~/.codex/config.toml
+mkdir -p "${CODEX_HOME:-$HOME/.codex}/hooks" && cp agents/hooks/format-on-edit.sh "${CODEX_HOME:-$HOME/.codex}/hooks/"
+# then add codex/hooks.json to $CODEX_HOME/hooks.json (default ~/.codex/hooks.json),
+# or the same hook from codex/config.toml to $CODEX_HOME/config.toml: one of the two, not both
 ```
 
-Codex only runs hooks you have reviewed and trusted: open `/hooks` in Codex once and trust the new hook.
-Based on OpenAI's hooks documentation (https://learn.chatgpt.com/docs/hooks, formerly developers.openai.com/codex/hooks)
-as of December 2026. The documentation calls tool hooks a guardrail, not a complete enforcement boundary, and an
-`apply_patch` PostToolUse regression was reported for Codex 0.136 (openai/codex#26729): if the hook does not run,
-use the git pre-commit hook below as the safety net. Not tested against a live Codex session here; the hook
-itself is tested with Codex-shaped payloads.
+For one repository use `.codex/hooks.json` in it instead; Codex loads project hooks only from trusted projects.
+
+- A hook that is new or changed is skipped until you review and trust it: open `/hooks` in Codex once.
+  `--dangerously-bypass-hook-trust` skips the review for one run (used by the live check below).
+- A failure of the hook (exit code 2, message on stderr) **replaces the tool result** the model sees, so the
+  agent reads the message instead of "Success. Updated the following files".
+- OpenAI calls tool hooks a guardrail, not a complete enforcement boundary; the git pre-commit hook below is the
+  safety net.
+
+Source: the hooks page of the Codex documentation (https://learn.chatgpt.com/docs/hooks, formerly
+developers.openai.com/codex/hooks), read in full on 2026-12-04. Checked live with Codex CLI 0.174.0 (isolated
+`CODEX_HOME`, a scripted local model API that answers with an `apply_patch` call, the hook files of this
+directory): the changed line was formatted, an untouched crooked line stayed, and a failing formatter put its
+message into the tool result.
 
 ## git pre-commit
 

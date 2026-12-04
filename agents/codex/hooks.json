@@ -1,12 +1,13 @@
 {
+  "description": "Formats the lines Codex changed with apply_patch using idea-format.",
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "apply_patch",
+        "matcher": "^apply_patch$",
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.codex/hooks/format-on-edit.sh",
+            "command": "\"${CODEX_HOME:-$HOME/.codex}/hooks/format-on-edit.sh\"",
             "timeout": 60,
             "statusMessage": "Formatting changed lines"
           }

@@ -176,6 +176,7 @@ class JavaFormatterTest {
                 public class Test {
                     /**
                      * Method description.
+                     *
                      * @param x input
                      * @return result
                      */
@@ -348,5 +349,51 @@ class JavaFormatterTest {
 
         var actual = StandaloneFormatter.formatCode(input, "Test.java");
         assertEquals(expected, actual);
+    }
+
+    @Test
+    @DisplayName("Javadoc: one-line comments become blocks and @param descriptions are aligned, as in IntelliJ")
+    void formatsJavadocLikeTheIde() throws FormattingException {
+        var input = """
+                class Doc {
+                    /** One line comment. */
+                    void a() {
+                    }
+
+                    /**
+                     * Aligns the parameters.
+                     *
+                     * @param first the first
+                     * @param secondLongName the second
+                     * @return nothing
+                     */
+                    int b(int first, int secondLongName) {
+                        return 0;
+                    }
+                }
+                """;
+        // Expected text: the output of IntelliJ IDEA 2026.3.1 `format.sh -allowDefaults` for this input
+        var expected = """
+                class Doc {
+                    /**
+                     * One line comment.
+                     */
+                    void a() {
+                    }
+
+                    /**
+                     * Aligns the parameters.
+                     *
+                     * @param first          the first
+                     * @param secondLongName the second
+                     * @return nothing
+                     */
+                    int b(int first, int secondLongName) {
+                        return 0;
+                    }
+                }
+                """;
+
+        assertEquals(expected, StandaloneFormatter.formatCode(input, "Doc.java"));
     }
 }
