@@ -113,10 +113,12 @@ abstract class ProfileClasses @Inject constructor(private val execOperations: Ex
             .sorted().map { it.path }
         val corpusFiles = profile.resolve("corpus").listFiles { f -> f.extension == "java" }!!.sorted().map { it.path }
         val referenceFiles = reference.walkTopDown().filter { it.name == "before.java" }.sorted().map { it.path }.toList()
-        // run 1: whole files; run 2: line ranges and a diff on stdin, which take other code paths
+        // run 1: whole files; run 2: line ranges and a diff on stdin; run 3: a style XML; these take other code paths
         val runs = listOf(
             listOf("--check", "--default-style") + sampleFiles + referenceFiles + corpusFiles,
             listOf("--check", "--default-style", "--diff", "${profile.path}/Sample.java:12-40,60-70"),
+            // run 3: a code style XML (reads it with the XML parser) and a file with several ranges
+            listOf("--check", "--style", "${profile.path}/style/code-style.xml", "${profile.path}/Sample.java:5-9,20-25"),
         )
         runs.forEachIndexed { index, runArgs ->
             val differences = ByteArrayOutputStream()

@@ -39,7 +39,7 @@ import static com.intellij.formatter.bootstrap.FormatterBootstrap.initialize;
  */
 public final class CodeStyleLoader {
 
-    private static boolean loaded;
+    private static CodeStyleSettings loadedSettings;
 
     private CodeStyleLoader() {
         // Utility class - prevent instantiation
@@ -47,15 +47,21 @@ public final class CodeStyleLoader {
 
     /** Whether a code style XML has been loaded into the project. */
     public static synchronized boolean isLoaded() {
-        return loaded;
+        return loadedSettings != null;
+    }
+
+    /** Forgets a loaded code style, so formatting falls back to IntelliJ's defaults. */
+    public static synchronized void reset() {
+        loadedSettings = null;
     }
 
     /**
      * The project's code style: the loaded XML if there is one, otherwise IntelliJ's defaults.
      */
-    public static CodeStyleSettings currentSettings() {
+    public static synchronized CodeStyleSettings currentSettings() {
         initialize();
-        return CodeStyleSettingsManager.getInstance(getProject()).getCurrentSettings();
+        return loadedSettings != null ? loadedSettings
+                : CodeStyleSettingsManager.getInstance(getProject()).getCurrentSettings();
     }
 
     /**
@@ -103,13 +109,11 @@ public final class CodeStyleLoader {
         }
 
         try {
-            var settings = settingsManager.getMainProjectCodeStyle();
-            if (settings == null) {
-                settings = settingsManager.createSettings();
-            }
+            var settings = settingsManager.createSettings();
             settings.readExternal(codeStyleElement);
-            settingsManager.setMainProjectCodeStyle(settings);
-            loaded = true;
+            synchronized (CodeStyleLoader.class) {
+                loadedSettings = settings;
+            }
         } catch (Exception e) {
             throw new CodeStyleLoadException("Failed to apply code style settings: " + e.getMessage(), e);
         }

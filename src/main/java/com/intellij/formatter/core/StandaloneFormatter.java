@@ -1,6 +1,7 @@
 package com.intellij.formatter.core;
 
 import com.intellij.formatter.bootstrap.BootstrapLogger;
+import com.intellij.formatter.config.CodeStyleLoader;
 import com.intellij.lang.Language;
 import com.intellij.lang.LanguageParserDefinitions;
 import com.intellij.openapi.command.CommandProcessor;
@@ -278,11 +279,7 @@ public class StandaloneFormatter {
 
     /** Runs the task with the given settings in force on the current thread; they are thread-local. */
     private static void runWithSettings(Project project, CodeStyleSettings settings, Runnable task) {
-        if (settings == null) {
-            task.run();
-        } else {
-            CodeStyle.runWithLocalSettings(project, settings, task);
-        }
+        CodeStyle.runWithLocalSettings(project, settings != null ? settings : CodeStyleLoader.currentSettings(), task);
     }
 
     /**

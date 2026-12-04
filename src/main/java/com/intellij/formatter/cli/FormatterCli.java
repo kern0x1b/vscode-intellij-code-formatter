@@ -75,6 +75,11 @@ public final class FormatterCli {
         }
         try {
             FormatterBootstrap.initialize();
+            // Language-specific settings classes exist only once the language is registered,
+            // so the style XML must be read after that.
+            for (var file : targets.keySet()) {
+                FormatterBootstrap.ensureLanguageRegistered(file.getFileName().toString());
+            }
             if (stylePath != null) {
                 CodeStyleLoader.loadFromFile(stylePath);
             }
