@@ -133,36 +133,94 @@ public class StandaloneFormatter {
                                     CodeStyleSettings settings) throws FormattingException {
         initialize();
         FormatterBootstrap.ensureLanguageRegistered(fileName);
-        var project = getProject();
 
         BootstrapLogger.debug(COMPONENT, "Formatting: " + fileName + " " + ranges);
 
         try {
             var originalLineEnding = detectLineEnding(code);
-            var normalizedCode = normalizeLineEndings(code);
+            var text = normalizeLineEndings(code);
 
-            var fileType = FileTypeManager.getInstance().getFileTypeByFileName(fileName);
-            var psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, normalizedCode, fileType);
-            if (psiFile == null) {
-                throw new FormattingException("Failed to create PsiFile for: " + fileName +
-                        ". The file type may not be supported.");
+            if (ranges.isEmpty()) {
+                text = formatOnce(text, fileName, null, settings);
+            } else {
+                // The PSI tree is rebuilt for every range, because a reformatted tree no longer matches its
+                // document. Going from the last range to the first keeps the line numbers of the rest valid.
+                for (var range : lastToFirst(ranges)) {
+                    text = formatOnce(text, fileName, range, settings);
+                }
             }
-
-            var text = psiFile.getText();
-            var textRanges = new ArrayList<TextRange>();
-            for (var range : ranges) {
-                textRanges.add(new TextRange(getLineStartOffset(text, range.start()),
-                        getLineEndOffset(text, range.end())));
-            }
-            var formattedFile = reformatText(psiFile, mergeLastToFirst(textRanges), ranges.isEmpty(),
-                    settings);
-            return convertLineEndings(extractText(formattedFile), originalLineEnding);
+            return convertLineEndings(text, originalLineEnding);
         } catch (FormattingException e) {
             throw e;
         } catch (Exception e) {
             BootstrapLogger.warn(COMPONENT, "Formatting failed for " + fileName, e);
             throw new FormattingException("Formatting failed: " + e.getMessage(), e);
         }
+    }
+
+    /** Formats the whole text ({@code range == null}) or one line range of it, in a fresh PSI file. */
+    private static String formatOnce(String text, String fileName, LineRange range, CodeStyleSettings settings)
+            throws Exception {
+        var project = getProject();
+        var fileType = FileTypeManager.getInstance().getFileTypeByFileName(fileName);
+        var psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, text, fileType);
+        if (psiFile == null) {
+            throw new FormattingException("Failed to create PsiFile for: " + fileName +
+                    ". The file type may not be supported.");
+        }
+        var textRange = range == null ? null
+                : new TextRange(getLineStartOffset(text, range.start()), getLineEndOffset(text, range.end()));
+        return extractText(reformat(psiFile, textRange, settings));
+    }
+
+    /** Sorts the ranges, merges overlapping or touching ones and returns them last first. */
+    private static List<LineRange> lastToFirst(List<LineRange> ranges) {
+        var sorted = new ArrayList<>(ranges);
+        sorted.sort(java.util.Comparator.comparingInt(LineRange::start));
+        var merged = new ArrayList<LineRange>();
+        for (var range : sorted) {
+            if (!merged.isEmpty() && range.start() <= merged.getLast().end() + 1) {
+                var last = merged.removeLast();
+                merged.add(new LineRange(last.start(), Math.max(last.end(), range.end())));
+            } else {
+                merged.add(range);
+            }
+        }
+        java.util.Collections.reverse(merged);
+        return merged;
+    }
+
+    /**
+     * Reformats the whole file ({@code range == null}) or one range. The PSI file has no document behind it,
+     * so the PSI-based {@code reformat}/{@code reformatRange} are used ({@code reformatText} needs a document).
+     */
+    private static PsiFile reformat(PsiFile psiFile, TextRange range, CodeStyleSettings settings) throws Exception {
+        var project = getProject();
+        var codeStyleManager = CodeStyleManager.getInstance(project);
+        final Exception[] error = new Exception[1];
+
+        // Formatting must run in a write action within a command on the EDT
+        executeOnEdt(() -> runWithSettings(project, settings, () -> CommandProcessor.getInstance().executeCommand(
+                project,
+                () -> getApplication().runWriteAction(() -> {
+                    try {
+                        if (range == null) {
+                            codeStyleManager.reformat(psiFile);
+                        } else {
+                            codeStyleManager.reformatRange(psiFile, range.getStartOffset(), range.getEndOffset());
+                        }
+                    } catch (Exception e) {
+                        error[0] = e;
+                    }
+                }),
+                "Format Code",
+                null
+        )));
+
+        if (error[0] != null) {
+            throw error[0];
+        }
+        return psiFile;
     }
 
     /**
@@ -204,69 +262,6 @@ public class StandaloneFormatter {
         return psiFile;
     }
 
-    /** Runs the task with the given settings in force on the current thread; they are thread-local. */
-    private static void runWithSettings(Project project, CodeStyleSettings settings, Runnable task) {
-        if (settings == null) {
-            task.run();
-        } else {
-            CodeStyle.runWithLocalSettings(project, settings, task);
-        }
-    }
-
-    /** Sorts the ranges, merges overlapping or touching ones and returns them last first. */
-    private static List<TextRange> mergeLastToFirst(List<TextRange> ranges) {
-        var sorted = new ArrayList<>(ranges);
-        sorted.sort(java.util.Comparator.comparingInt(TextRange::getStartOffset));
-        var merged = new ArrayList<TextRange>();
-        for (var range : sorted) {
-            if (!merged.isEmpty() && range.getStartOffset() <= merged.getLast().getEndOffset()) {
-                var last = merged.removeLast();
-                merged.add(new TextRange(last.getStartOffset(), Math.max(last.getEndOffset(), range.getEndOffset())));
-            } else {
-                merged.add(range);
-            }
-        }
-        java.util.Collections.reverse(merged);
-        return merged;
-    }
-
-    /**
-     * Reformats the whole file or the given ranges. The PSI file has no document behind it, so the
-     * PSI-based {@code reformat}/{@code reformatRange} are used ({@code reformatText} needs a document).
-     * Ranges are processed from the last to the first so earlier offsets stay valid.
-     */
-    private static PsiFile reformatText(PsiFile psiFile, List<TextRange> ranges, boolean wholeFile,
-                                        CodeStyleSettings settings) throws Exception {
-        var project = getProject();
-        var codeStyleManager = CodeStyleManager.getInstance(project);
-        final Exception[] error = new Exception[1];
-
-        // Formatting must run in a write action within a command on the EDT
-        executeOnEdt(() -> runWithSettings(project, settings, () -> CommandProcessor.getInstance().executeCommand(
-                project,
-                () -> getApplication().runWriteAction(() -> {
-                    try {
-                        if (wholeFile) {
-                            codeStyleManager.reformat(psiFile);
-                        } else {
-                            for (var range : ranges) {
-                                codeStyleManager.reformatRange(psiFile, range.getStartOffset(), range.getEndOffset());
-                            }
-                        }
-                    } catch (Exception e) {
-                        error[0] = e;
-                    }
-                }),
-                "Format Code",
-                null
-        )));
-
-        if (error[0] != null) {
-            throw error[0];
-        }
-        return psiFile;
-    }
-
     /**
      * Extracts text from a PsiFile.
      *
@@ -279,6 +274,15 @@ public class StandaloneFormatter {
             return psiFileImpl.calcTreeElement().getText();
         }
         return psiFile.getText();
+    }
+
+    /** Runs the task with the given settings in force on the current thread; they are thread-local. */
+    private static void runWithSettings(Project project, CodeStyleSettings settings, Runnable task) {
+        if (settings == null) {
+            task.run();
+        } else {
+            CodeStyle.runWithLocalSettings(project, settings, task);
+        }
     }
 
     /**

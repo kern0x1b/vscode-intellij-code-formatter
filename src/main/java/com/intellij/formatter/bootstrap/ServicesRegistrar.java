@@ -7,6 +7,7 @@ import com.intellij.formatter.services.SimpleTransferredWriteActionService;
 import com.intellij.formatter.services.codestyle.CodeStyleSchemesService;
 import com.intellij.formatter.services.codestyle.CodeStyleSettingsProvider;
 import com.intellij.formatter.services.document.DocumentCommitService;
+import com.intellij.formatter.services.editor.NoEditorFactory;
 import com.intellij.formatter.services.document.DocumentManagerService;
 import com.intellij.formatter.services.document.EncodingManagerService;
 import com.intellij.formatter.services.filetype.FileTypeManagerService;
@@ -32,6 +33,7 @@ import com.intellij.openapi.application.TransactionGuard;
 import com.intellij.openapi.application.TransactionGuardImpl;
 import com.intellij.openapi.command.CommandProcessor;
 import com.intellij.openapi.command.impl.CoreCommandProcessor;
+import com.intellij.openapi.editor.EditorFactory;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileTypes.FileTypeManager;
 import com.intellij.openapi.progress.ProgressManager;
@@ -147,6 +149,7 @@ public class ServicesRegistrar {
                 (type, instance) -> registerAnyService(application, type, instance));
 
         // Core formatting - the actual formatting engine
+        application.registerService(EditorFactory.class, new NoEditorFactory());
         application.registerService(Formatter.class, new FormatterImpl());
         application.registerService(FormattingProgressCallbackFactory.class, new FormattingProgressCallbackService());
 

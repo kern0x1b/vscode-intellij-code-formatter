@@ -315,7 +315,7 @@ public class LanguageExtensionsRegistrar {
             LanguageParserDefinitions.INSTANCE.addExplicitExtension(jsonLanguage, new JsonParserDefinition());
             LanguageFormatting.INSTANCE.addExplicitExtension(jsonLanguage, new JsonFormattingBuilderModel());
 
-            tryRegisterSyntaxDefinition(jsonLanguage, "com.intellij.json.JsonLanguageDefinition");
+            tryRegisterSyntaxDefinition(jsonLanguage, "com.intellij.json.syntax.JsonLanguageDefinition");
             tryRegisterElementTypeConverter(jsonLanguage, "com.intellij.json.JsonFileTypeConverterFactory");
             tryRegisterElementTypeConverter(jsonLanguage, "com.intellij.json.psi.JsonElementTypeConverterFactory");
 
@@ -352,6 +352,10 @@ public class LanguageExtensionsRegistrar {
         try {
             LanguageParserDefinitions.INSTANCE.addExplicitExtension(YAMLLanguage.INSTANCE, new YAMLParserDefinition());
             LanguageFormatting.INSTANCE.addExplicitExtension(YAMLLanguage.INSTANCE, new YAMLFormattingModelBuilder());
+
+            tryRegisterSyntaxDefinition(YAMLLanguage.INSTANCE, "com.intellij.yaml.syntax.YamlSyntaxDefinitionExtension");
+            tryRegisterElementTypeConverter(YAMLLanguage.INSTANCE, "org.jetbrains.yaml.YamlElementTypeConverterFactory");
+            tryRegisterElementTypeConverter(YAMLLanguage.INSTANCE, "org.jetbrains.yaml.YamlFileElementTypeConverterFactory");
 
             registeredLanguages.add("YAML_INTERNAL");
             debug(COMPONENT, "Registered YAML");

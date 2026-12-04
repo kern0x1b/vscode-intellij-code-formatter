@@ -1,0 +1,5 @@
+root = true
+
+[*.java]
+ij_java_call_parameters_wrap = split_into_lines
+ij_java_align_multiline_parameters_in_calls = true

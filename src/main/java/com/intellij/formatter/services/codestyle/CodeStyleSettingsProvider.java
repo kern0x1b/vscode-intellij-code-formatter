@@ -10,6 +10,7 @@ import com.intellij.psi.codeStyle.FileTypeIndentOptionsFactory;
 import com.intellij.psi.codeStyle.JavaCodeStyleSettings;
 import com.intellij.psi.codeStyle.LanguageCodeStyleProvider;
 import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider;
+import com.intellij.psi.formatter.xml.HtmlCodeStyleSettings;
 import com.intellij.psi.formatter.xml.XmlCodeStyleSettings;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -32,6 +33,7 @@ public class CodeStyleSettingsProvider implements CodeStyleSettingsService {
             JavaCodeStyleSettings::new,
             JsonCodeStyleSettings::new,
             XmlCodeStyleSettings::new,
+            HtmlCodeStyleSettings::new,
             PropertiesCodeStyleSettings::new,
             YAMLCodeStyleSettings::new
     );

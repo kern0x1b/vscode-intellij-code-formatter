@@ -23,6 +23,10 @@ final class EditorConfigFile {
 
     private static final String FILE_NAME = ".editorconfig";
 
+    /** Limit on the members of a {@code {n1..n2}} range and on wildcards per glob, keeping matching cheap. */
+    private static final long MAX_RANGE_SIZE = 1000;
+    private static final int MAX_WILDCARDS = 16;
+
     private record Section(Pattern pattern, Map<String, String> properties) {
     }
 
@@ -112,6 +116,9 @@ final class EditorConfigFile {
 
     /** Converts an EditorConfig section glob to a regular expression over the slash-separated relative path. */
     static Pattern globToPattern(String glob) {
+        if (glob.chars().filter(c -> c == '*').count() > MAX_WILDCARDS) {
+            throw new IllegalArgumentException("Too many wildcards in .editorconfig glob '" + glob + "'");
+        }
         var anchored = glob.contains("/");
         if (glob.startsWith("/")) {
             glob = glob.substring(1);
@@ -130,12 +137,12 @@ final class EditorConfigFile {
             var c = glob.charAt(i);
             switch (c) {
                 case '*' -> {
-                    if (i + 1 < to && glob.charAt(i + 1) == '*') {
-                        out.append(".*");
-                        i++;
-                    } else {
-                        out.append("[^/]*");
+                    var run = 1;
+                    while (i + run < to && glob.charAt(i + run) == '*') {
+                        run++;
                     }
+                    i += run - 1;
+                    out.append(run > 1 ? ".*" : "[^/]*");
                 }
                 case '?' -> out.append("[^/]");
                 case '[' -> {
@@ -144,7 +151,14 @@ final class EditorConfigFile {
                         out.append("\\[");
                     } else {
                         var body = glob.substring(i + 1, close);
-                        out.append('[').append(body.startsWith("!") ? "^" + body.substring(1) : body).append(']');
+                        var negated = body.startsWith("!");
+                        out.append('[').append(negated ? "^" : "");
+                        for (var k = negated ? 1 : 0; k < body.length(); k++) {
+                            var member = body.charAt(k);
+                            out.append(Character.isLetterOrDigit(member) || member == '-' ? String.valueOf(member)
+                                    : "\\" + member);
+                        }
+                        out.append(']');
                         i = close;
                     }
                 }
@@ -156,11 +170,17 @@ final class EditorConfigFile {
                         var body = glob.substring(i + 1, close);
                         var range = Pattern.compile("(-?\\d+)\\.\\.(-?\\d+)").matcher(body);
                         if (range.matches()) {
-                            var low = Integer.parseInt(range.group(1));
-                            var high = Integer.parseInt(range.group(2));
+                            var low = Long.parseLong(range.group(1));
+                            var high = Long.parseLong(range.group(2));
+                            var first = Math.min(low, high);
+                            var last = Math.max(low, high);
+                            if (last - first >= MAX_RANGE_SIZE) {
+                                throw new IllegalArgumentException("Numeric range {" + body + "} in .editorconfig glob '"
+                                        + glob + "' has more than " + MAX_RANGE_SIZE + " members");
+                            }
                             out.append("(?:");
-                            for (var n = Math.min(low, high); n <= Math.max(low, high); n++) {
-                                out.append(n == Math.min(low, high) ? "" : "|").append(n);
+                            for (var n = first; n <= last; n++) {
+                                out.append(n == first ? "" : "|").append(n);
                             }
                             out.append(')');
                         } else {
