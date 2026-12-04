@@ -69,6 +69,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no NOTICE). `NOTICE` no longer claims that upstream NOTICE files stay inside the jar: the platform modules ship none
   and the slim jar copies no license files of other bundled libraries, which it now says. `licenseFilesTest` checks all
   three artifacts.
+- Extension dev dependencies: `npm audit` reports 0 vulnerabilities (was 25, one critical, all in devDependencies, none
+  in the `.vsix`). `@vscode/vsce` 3.9, ESLint 9 with typescript-eslint 8 (`eslint.config.mjs` replaces
+  `.eslintrc.json`), and `overrides` for `glob` and `minimatch` under `@vscode/vsce` and `mocha`, whose newest
+  releases still depend on vulnerable versions of them.
 
 ### Added
 - CLI: `--` ends the options, so a file whose name starts with `-` can be passed as an argument.

@@ -7,7 +7,7 @@ test-fixtures/**
 **/*.map
 **/*.ts
 tsconfig.json
-.eslintrc.json
+eslint.config.mjs
 build.gradle.kts
 package-lock.json
 node_modules/**

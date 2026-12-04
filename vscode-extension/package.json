@@ -131,23 +131,23 @@
         "vscode:prepublish": "npm run compile",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
-        "lint": "eslint src --ext ts",
+        "lint": "eslint src",
         "test": "node --test out/test/",
         "package": "vsce package",
         "test:integration": "npm run compile && npm run integration",
         "integration": "node out/integration/runTests.js"
     },
     "devDependencies": {
+        "@eslint/js": "^9.39.0",
         "@types/mocha": "^10.0.10",
         "@types/node": "^20.0.0",
         "@types/vscode": "^1.80.0",
-        "@typescript-eslint/eslint-plugin": "^6.0.0",
-        "@typescript-eslint/parser": "^6.0.0",
         "@vscode/test-electron": "^3.1.0",
-        "@vscode/vsce": "^2.21.0",
-        "eslint": "^8.45.0",
+        "@vscode/vsce": "^3.9.1",
+        "eslint": "^9.39.0",
         "mocha": "^12.0.3",
-        "typescript": "^5.1.0"
+        "typescript": "^5.1.0",
+        "typescript-eslint": "^8.40.0"
     },
     "repository": {
         "type": "git",
@@ -170,6 +170,16 @@
             "restrictedConfigurations": [
                 "intellijFormatter.codeStylePath"
             ]
+        }
+    },
+    "overrides": {
+        "@vscode/vsce": {
+            "glob": "^14.0.7",
+            "minimatch": "^11.0.10"
+        },
+        "mocha": {
+            "glob": "^14.0.7",
+            "minimatch": "^11.0.10"
         }
     }
 }
