@@ -9,8 +9,13 @@
 # Environment (all optional):
 #   IDEA_FORMAT_PREFIX    install prefix (default: $HOME/.local)
 #   IDEA_FORMAT_VERSION   release to install, e.g. 2026.3.1 (default: the latest release)
+#   IDEA_FORMAT_DOWNLOAD_URL  where idea-format-<version>.tar.gz and idea-format-<version>.tar.gz.sha256 are
+#                         (default: the GitHub release of that version); any URL curl reads, such as file:///dir
 #   IDEA_FORMAT_ARCHIVE   an already downloaded idea-format-<version>.tar.gz; skips the download and the
-#                         checksum (used by the tests)
+#                         checksum (a local file you built or checked yourself)
+#
+# The archive and its checksum come from the same place, so the SHA-256 check catches a damaged or truncated
+# download; it is no protection against a release that was replaced by someone who controls that place.
 
 set -euo pipefail
 
@@ -42,10 +47,11 @@ else
     fi
     [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "not a version: $version"
     name="idea-format-$version.tar.gz"
-    base="https://github.com/$REPOSITORY/releases/download/v$version"
+    base="${IDEA_FORMAT_DOWNLOAD_URL:-https://github.com/$REPOSITORY/releases/download/v$version}"
     archive="$workdir/$name"
     echo "Downloading $name"
-    curl -fsSL -o "$archive" "$base/$name" || die "cannot download $base/$name"
+    curl -fsSL -o "$archive" "$base/$name" || die "cannot download $base/$name (does that release contain the archive? \
+a release has it only when it was built from the monorepo; or build it: ./gradlew :cli:releaseArchive, then IDEA_FORMAT_ARCHIVE=<file> $0)"
     curl -fsSL -o "$archive.sha256" "$base/$name.sha256" || die "cannot download the checksum $base/$name.sha256"
     expected=$(cut -d' ' -f1 <"$archive.sha256")
     if command -v sha256sum >/dev/null 2>&1; then

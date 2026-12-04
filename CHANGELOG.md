@@ -55,6 +55,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CLI: a bootstrap failure now ends with exit code 2 and a message (an uncaught exception gave 1, the code of
   "`--check` found differences"). Run with the jar directly on a Java older than 25, the JVM itself exits with 1
   (`UnsupportedClassVersionError`); `cli/README.md` says so in "Without the script".
+- `cli/install.sh`: `IDEA_FORMAT_DOWNLOAD_URL` sets where the archive and its `.sha256` are read from (any URL curl
+  reads); the checksum branch, which no test ran before, is tested without the network through `file://` URLs
+  (match, mismatch, tampered archive, empty and missing `.sha256`). `SECURITY.md` says what the check covers: a damaged
+  download, not a replaced release.
 
 ### Added
 - CLI: `--` ends the options, so a file whose name starts with `-` can be passed as an argument.
