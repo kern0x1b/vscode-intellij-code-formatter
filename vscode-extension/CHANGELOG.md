@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2026.3.2] - 2026-12-04
+
+The engine stays IntelliJ IDEA 2026.3.1.
+
 ### Fixed
 - `intellijFormatter.codeStylePath` pointing to a file that does not exist is an error now; it used to switch to the
   default style silently.

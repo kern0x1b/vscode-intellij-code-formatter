@@ -2,7 +2,7 @@
     "name": "intellij-formatter",
     "displayName": "IntelliJ Code Formatter",
     "description": "Format Java, XML, HTML, JSON, YAML and .properties files with IntelliJ IDEA's own formatter: your .editorconfig and code style, no IDE required.",
-    "version": "2026.3.1",
+    "version": "2026.3.2",
     "publisher": "OleksandrHavrysh",
     "icon": "icon.png",
     "engines": {

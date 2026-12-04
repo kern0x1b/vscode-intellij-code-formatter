@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2026.3.2] - 2026-12-04
+
+The engine stays IntelliJ IDEA 2026.3.1 (build 263.8311.190); the version moves on because v2026.3.1 is already taken.
+
 ### Changed
 - The repository is a monorepo: `cli/` (the formatter), `vscode-extension/` and `agents/`.
 - The jar and the Gradle project are named `idea-format` (was `vscode-idea-code-formatter`); the Java package is
@@ -136,7 +140,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial release with IntelliJ 2025.3.1 formatting engine support.
 
-[Unreleased]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2026.3.1...HEAD
+[Unreleased]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2026.3.2...HEAD
+[2026.3.2]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2026.3.1...v2026.3.2
 [2026.3.1]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2025.3.2...v2026.3.1
 [2025.3.2]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2025.3.1...v2025.3.2
 [2025.3.1]: https://github.com/kern0x1b/vscode-intellij-code-formatter/releases/tag/v2025.3.1
