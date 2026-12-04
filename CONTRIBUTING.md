@@ -34,6 +34,8 @@ Single parts: `./gradlew :cli:test`, `:vscode-extension:test`, `:vscode-extensio
 - **Formatting is the product.** A change to formatting behaviour needs a test that fails without it. The reference
   tests (`cli/src/test/resources/reference`) hold output produced by IntelliJ itself; do not edit them to make a test pass.
 - **No silent fallbacks.** A missing style or a broken file is an error with a message and an exit code, not a default.
+  The one documented exception is the VS Code extension, which passes `--default-style` when no `codeStylePath` is set
+  (`vscode-extension/src/formatterProcess.ts`); do not add another.
 - **New language construct fails with `NoClassDefFoundError`**: add a file using it to `cli/src/profile/corpus` and
   rebuild (the slim jar keeps only profiled classes).
 - **Moving to a new IntelliJ release**: change `intellijBuild` in `gradle.properties`, run `./gradlew build`.

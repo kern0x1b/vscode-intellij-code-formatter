@@ -8,16 +8,20 @@ engine, no IDE installed. Part of the [idea-format monorepo](../README.md).
 Needs **Java 25 or newer** to run.
 
 ```bash
-# Script: installs ~/.local/bin/idea-format (IDEA_FORMAT_PREFIX changes the prefix, IDEA_FORMAT_VERSION the release)
-curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh | bash
+# From source: build the release archive, install it to ~/.local/bin/idea-format (IDEA_FORMAT_PREFIX changes the prefix)
+./gradlew :cli:releaseArchive  # cli/build/distributions/idea-format-<version>.tar.gz
+IDEA_FORMAT_ARCHIVE=cli/build/distributions/idea-format-<version>.tar.gz cli/install.sh
 
-# Homebrew (no tap is published yet; the formula template is in packaging/homebrew; it brings openjdk@25)
-brew install <tap>/idea-format
-
-# From source
+# Or run the script in place, without installing
 ./gradlew :cli:fatJar          # cli/build/libs/idea-format.jar
 cli/scripts/idea-format --help
+
+# From a release: needs a release that carries idea-format-<version>.tar.gz and its .sha256 (none is published yet:
+# v2026.3.1 predates the archive). IDEA_FORMAT_VERSION picks the release, the default is the latest.
+curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh | bash
 ```
+
+No Homebrew tap is published yet; the formula template is in [packaging/homebrew](packaging/README.md).
 
 If `java` on your PATH is older than 25, point the command at a JDK 25:
 `export IDEA_FORMAT_JAVA_HOME=/path/to/jdk-25`. `IDEA_FORMAT_JAR` overrides the jar location.
@@ -91,6 +95,7 @@ that fails (for example after a bump of `intellijBuild`) ends the run with exit 
   with: { fetch-depth: 0 }   # origin/main must be in the clone
 - uses: actions/setup-java@v4
   with: { distribution: temurin, java-version: '25' }
+# once a release carries the archive (see Install); until then build it: ./gradlew :cli:releaseArchive
 - run: curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh | bash
 - run: git diff --relative -U0 origin/main... | ~/.local/bin/idea-format --check --diff
 ```

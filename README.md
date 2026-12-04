@@ -16,11 +16,25 @@ $ git diff --relative -U0 | idea-format --diff        # fix exactly those lines
 
 | | For | Install | Docs |
 |---|---|---|---|
-| **Command line** (`cli/`) | terminals, CI, scripts, any editor | `curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh \| bash` or Homebrew | [cli/README.md](cli/README.md) |
+| **Command line** (`cli/`) | terminals, CI, scripts, any editor | [from source or a release archive](#install-the-command-line) | [cli/README.md](cli/README.md) |
 | **VS Code extension** (`vscode-extension/`) | format on save, Format Selection | a `.vsix` from the GitHub releases | [vscode-extension/README.md](vscode-extension/README.md) |
 | **AI agents and git** (`agents/`) | Claude Code plugin, Codex hook, git pre-commit | `/plugin marketplace add kern0x1b/vscode-intellij-code-formatter` | [agents/README.md](agents/README.md) |
 
 All three run the same jar (about 15 MB), which needs **Java 25** or newer.
+
+### Install the command line
+
+There is no published release with the command line archive yet (v2026.3.1 predates it and has only the jar and the
+`.vsix`) and no Homebrew tap. Today the command is installed from a build of this repository:
+
+```bash
+./gradlew :cli:releaseArchive    # cli/build/distributions/idea-format-<version>.tar.gz
+IDEA_FORMAT_ARCHIVE=cli/build/distributions/idea-format-<version>.tar.gz cli/install.sh   # -> ~/.local/bin/idea-format
+```
+
+Once a release carries `idea-format-<version>.tar.gz` and its `.sha256`,
+`curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh | bash`
+installs the latest one (`IDEA_FORMAT_VERSION` picks another). See [cli/README.md](cli/README.md).
 
 ## Why not just the IDE
 
@@ -28,6 +42,8 @@ All three run the same jar (about 15 MB), which needs **Java 25** or newer.
   against files IntelliJ produced. On Java the output matched the headless IDE on every file of a one-off comparison;
   JSON and YAML still differ in some cases (see [cli/README.md](cli/README.md)).
 - No silent fallbacks: the CLI fails without a style (`--style` or a matching `.editorconfig` section) unless `--default-style` is given.
+  One deliberate exception: the VS Code extension passes `--default-style` when no `codeStylePath` is set, so a file
+  that no `.editorconfig` section matches is formatted with IntelliJ's defaults (see [vscode-extension/README.md](vscode-extension/README.md#style)).
 - Fast enough for a hook: one JVM formats many files and line ranges; a second or two for an edit.
 
 ## Repository layout

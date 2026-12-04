@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reads); the checksum branch, which no test ran before, is tested without the network through `file://` URLs
   (match, mismatch, tampered archive, empty and missing `.sha256`). `SECURITY.md` says what the check covers: a damaged
   download, not a replaced release.
+- Documentation: the root README no longer promises Homebrew (no tap exists) and says how to install the command
+  today (build the archive and run `cli/install.sh` with `IDEA_FORMAT_ARCHIVE`); the download from a release works once
+  a release carries the archive, which v2026.3.1 does not, and the release workflow creates a draft that has to be
+  published by hand. The `--default-style` exception of the VS Code extension is named next to the "no silent
+  fallbacks" rule in the README and `CONTRIBUTING.md`.
 
 ### Added
 - CLI: `--` ends the options, so a file whose name starts with `-` can be passed as an argument.

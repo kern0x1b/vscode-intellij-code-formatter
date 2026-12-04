@@ -22,6 +22,7 @@ Per release:
 
 1. Pushing the tag `v<version>` runs the release workflow. It attaches `idea-format-<version>.tar.gz`, its `.sha256`
    and the finished `idea-format.rb` (with the real checksum) to the draft GitHub release.
+   Publish the draft by hand: `install.sh` without `IDEA_FORMAT_VERSION` reads `releases/latest`, which ignores drafts.
 2. Copy `idea-format.rb` to `Formula/idea-format.rb` of the tap and commit it.
 3. `brew audit --strict idea-format && brew test idea-format`.
 

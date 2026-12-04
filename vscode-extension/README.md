@@ -47,8 +47,8 @@ this one with *Format Document With...* or set it explicitly:
    Files are searched upwards from the document; `root = true` stops the search.
 2. `intellijFormatter.codeStylePath`: an IntelliJ code style XML (a relative path is relative to the workspace folder), the base the `.editorconfig` is applied over.
    Export it in IntelliJ: *Settings > Editor > Code Style > gear icon > Export > IntelliJ IDEA code style XML*.
-3. Neither: IntelliJ's built-in defaults. This is the one deliberate default: the extension always passes
-   `--default-style` to the CLI, which otherwise refuses to run without a style.
+3. Neither: IntelliJ's built-in defaults. This is the one deliberate default: without `codeStylePath` the extension
+   passes `--default-style` to the CLI, which otherwise refuses to run without a style.
 
 A `codeStylePath` that points to a missing file is reported as an error, not replaced by the defaults. In an untrusted
 workspace `codeStylePath` is ignored. Files of the `properties` language other than `*.properties` (`.editorconfig`,
