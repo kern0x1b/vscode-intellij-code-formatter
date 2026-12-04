@@ -40,7 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Codex `Move to` patch formats only the lines changed in the moved file; range formatting keeps the line
   separators outside the range in files with mixed endings; the release workflow builds with a read-only token
   and publishes from a separate job.
-- An `.editorconfig` glob longer than 256 characters, or over one complexity budget (wildcard groups, `{a,b}` choices and the implicit directory prefix), is rejected instead of hanging.
+- `.editorconfig` globs are matched by a state-machine matcher without backtracking (time grows linearly with the path
+  length), so a hostile section such as `[**a**a**a**a**a**a**b]` can no longer hang the formatter, a hook or a pre-commit
+  run (an earlier regular-expression translation did, and its complexity budget did not prevent it). A glob longer than
+  256 characters, an empty or reversed character class, a numeric range of 1000 members or more (or with a bound of
+  more than 15 digits) and a glob that compiles to more than 20000 instructions are still rejected.
 
 ### Added
 - `intellijFormatter.codeStylePath` pointing to a missing file is an error that names the path.

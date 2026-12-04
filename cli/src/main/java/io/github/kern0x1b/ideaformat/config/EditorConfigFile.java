@@ -9,8 +9,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 
 /**
  * A parsed {@code .editorconfig} file and the lookup of the properties it defines for a file.
@@ -26,17 +24,7 @@ final class EditorConfigFile {
     /** Keys whose values are matched literally: the markers the formatter searches for in comments. */
     private static final java.util.Set<String> CASE_SENSITIVE_KEYS = java.util.Set.of("ij_formatter_off_tag", "ij_formatter_on_tag");
 
-    /** Limit on the members of a {@code {n1..n2}} range, keeping matching cheap. */
-    private static final long MAX_RANGE_SIZE = 1000;
-    private static final int MAX_GLOB_LENGTH = 256;
-    /**
-     * One budget for everything that makes the compiled regular expression backtrack: wildcard groups, the implicit
-     * directory prefix of a glob without a slash, and every {@code {a,b}} choice (each multiplies the ways
-     * a path can match). See {@link #globComplexity}.
-     */
-    private static final int MAX_GLOB_COMPLEXITY = 8;
-
-    private record Section(Pattern pattern, Map<String, String> properties) {
+    private record Section(Glob glob, Map<String, String> properties) {
     }
 
     private final Path directory;
@@ -74,7 +62,7 @@ final class EditorConfigFile {
         for (var editorConfig : chain) {
             var relative = editorConfig.directory.relativize(absoluteFile).toString().replace('\\', '/');
             for (var section : editorConfig.sections) {
-                if (section.pattern.matcher(relative).matches()) {
+                if (section.glob.matches(relative)) {
                     section.properties.forEach((key, value) -> {
                         if ("unset".equals(value)) {
                             result.remove(key);
@@ -104,7 +92,7 @@ final class EditorConfigFile {
             }
             if (line.startsWith("[") && line.endsWith("]")) {
                 var glob = line.substring(1, line.length() - 1);
-                current = new Section(globToPattern(glob), new LinkedHashMap<>());
+                current = new Section(Glob.compile(glob), new LinkedHashMap<>());
                 sections.add(current);
                 continue;
             }
@@ -130,190 +118,5 @@ final class EditorConfigFile {
             }
         }
         return new EditorConfigFile(directory, root, sections);
-    }
-
-    /** Converts an EditorConfig section glob to a regular expression over the slash-separated relative path. */
-    static Pattern globToPattern(String glob) {
-        // The glob becomes a backtracking regular expression: bound its size and its complexity budget, or a hostile
-        // .editorconfig could hang the formatter.
-        var anchored = glob.contains("/");
-        if (glob.length() > MAX_GLOB_LENGTH || globComplexity(glob) + (anchored ? 0 : 1) > MAX_GLOB_COMPLEXITY) {
-            throw new IllegalArgumentException("Too complex .editorconfig glob '" + glob + "'");
-        }
-        if (glob.startsWith("/")) {
-            glob = glob.substring(1);
-        }
-        var regex = new StringBuilder(anchored ? "" : "(?:.*/)?");
-        translate(glob, regex, 0, glob.length());
-        try {
-            return Pattern.compile(regex.toString());
-        } catch (PatternSyntaxException e) {
-            throw new IllegalArgumentException("Invalid .editorconfig glob '" + glob + "'", e);
-        }
-    }
-
-    /**
-     * The backtracking cost of a glob: a run of {@code *} counts once, a {@code {a,b}} choice counts once plus its
-     * most expensive alternative (not the sum). It reads the glob the way {@link #translate} does: an escaped
-     * character, a character class and an unmatched {@code {} are literal text.
-     */
-    static int globComplexity(String glob) {
-        return globComplexity(glob, 0, glob.length());
-    }
-
-    private static int globComplexity(String glob, int from, int to) {
-        var total = 0;
-        for (var i = from; i < to; i++) {
-            var c = glob.charAt(i);
-            if (c == '\\') {
-                i++;
-            } else if (c == '*') {
-                total++;
-                while (i + 1 < to && glob.charAt(i + 1) == '*') {
-                    i++;
-                }
-            } else if (c == '[') {
-                i = skipCharacterClass(glob, i, to);
-            } else if (c == '{') {
-                var close = matchingBrace(glob, i, to);
-                if (close >= 0) {
-                    var largest = 0;
-                    for (var alternative : splitAlternatives(glob, i, close)) {
-                        largest = Math.max(largest, globComplexity(glob, alternative[0], alternative[1]));
-                    }
-                    total += 1 + largest;
-                    i = close;
-                }
-            }
-        }
-        return total;
-    }
-
-    private static void translate(String glob, StringBuilder out, int from, int to) {
-        for (var i = from; i < to; i++) {
-            var c = glob.charAt(i);
-            switch (c) {
-                case '*' -> {
-                    var run = 1;
-                    while (i + run < to && glob.charAt(i + run) == '*') {
-                        run++;
-                    }
-                    i += run - 1;
-                    out.append(run > 1 ? ".*" : "[^/]*");
-                }
-                case '?' -> out.append("[^/]");
-                case '[' -> {
-                    var close = glob.indexOf(']', i + 1);
-                    if (close < 0 || close >= to) {
-                        out.append("\\[");
-                    } else {
-                        var body = glob.substring(i + 1, close);
-                        var negated = body.startsWith("!");
-                        out.append('[').append(negated ? "^" : "");
-                        for (var k = negated ? 1 : 0; k < body.length(); k++) {
-                            var member = body.charAt(k);
-                            out.append(Character.isLetterOrDigit(member) || member == '-' ? String.valueOf(member)
-                                    : "\\" + member);
-                        }
-                        out.append(']');
-                        i = close;
-                    }
-                }
-                case '{' -> {
-                    var close = matchingBrace(glob, i, to);
-                    if (close < 0) {
-                        out.append("\\{");
-                    } else {
-                        var body = glob.substring(i + 1, close);
-                        var range = Pattern.compile("(-?\\d+)\\.\\.(-?\\d+)").matcher(body);
-                        if (range.matches()) {
-                            var low = Long.parseLong(range.group(1));
-                            var high = Long.parseLong(range.group(2));
-                            var first = Math.min(low, high);
-                            var last = Math.max(low, high);
-                            if (last - first >= MAX_RANGE_SIZE) {
-                                throw new IllegalArgumentException("Numeric range {" + body + "} in .editorconfig glob '"
-                                        + glob + "' has more than " + MAX_RANGE_SIZE + " members");
-                            }
-                            out.append("(?:");
-                            for (var n = first; n <= last; n++) {
-                                out.append(n == first ? "" : "|").append(n);
-                            }
-                            out.append(')');
-                        } else {
-                            out.append("(?:");
-                            var alternatives = splitAlternatives(glob, i, close);
-                            for (var k = 0; k < alternatives.size(); k++) {
-                                out.append(k > 0 ? "|" : "");
-                                translate(glob, out, alternatives.get(k)[0], alternatives.get(k)[1]);
-                            }
-                            out.append(')');
-                        }
-                        i = close;
-                    }
-                }
-                case '\\' -> {
-                    if (i + 1 < to) {
-                        out.append(Pattern.quote(String.valueOf(glob.charAt(++i))));
-                    }
-                }
-                default -> out.append(Pattern.quote(String.valueOf(c)));
-            }
-        }
-    }
-
-    /** The index of the {@code ]} closing the character class opened at {@code open}, or {@code open} if none. */
-    private static int skipCharacterClass(String glob, int open, int limit) {
-        var close = glob.indexOf(']', open + 1);
-        return close >= 0 && close < limit ? close : open;
-    }
-
-    /**
-     * The index of the {@code }} closing the {@code {} at {@code open}, or -1 if it is unmatched. An escaped
-     * character and a character class are literal text, as in {@link #splitAlternatives}.
-     */
-    private static int matchingBrace(String glob, int open, int limit) {
-        var depth = 0;
-        for (var i = open; i < limit; i++) {
-            var c = glob.charAt(i);
-            if (c == '\\') {
-                i++;
-            } else if (c == '[') {
-                i = skipCharacterClass(glob, i, limit);
-            } else if (c == '{') {
-                depth++;
-            } else if (c == '}' && --depth == 0) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    /**
-     * The {@code [from, to)} ranges of the top-level alternatives of the {@code {a,b}} choice between {@code open}
-     * and {@code close}. The single place that decides where an alternative ends, so that the wildcard count and
-     * the regular expression agree: escaped characters, character classes and nested groups never split.
-     */
-    private static List<int[]> splitAlternatives(String glob, int open, int close) {
-        var alternatives = new ArrayList<int[]>();
-        var start = open + 1;
-        var depth = 0;
-        for (var j = open + 1; j < close; j++) {
-            var c = glob.charAt(j);
-            if (c == '\\') {
-                j++;
-            } else if (c == '[') {
-                j = skipCharacterClass(glob, j, close);
-            } else if (c == '{') {
-                depth++;
-            } else if (c == '}') {
-                depth--;
-            } else if (c == ',' && depth == 0) {
-                alternatives.add(new int[] {start, j});
-                start = j + 1;
-            }
-        }
-        alternatives.add(new int[] {start, close});
-        return alternatives;
     }
 }

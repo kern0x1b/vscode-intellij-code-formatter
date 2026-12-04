@@ -76,100 +76,134 @@ class EditorConfigFileTest {
     @Test
     @DisplayName("braces, alternatives and ** globs match like EditorConfig")
     void globSyntax() {
-        assertTrue(EditorConfigFile.globToPattern("*.{java,kt}").matcher("A.kt").matches());
-        assertFalse(EditorConfigFile.globToPattern("*.{java,kt}").matcher("A.xml").matches());
-        assertTrue(EditorConfigFile.globToPattern("src/**.java").matcher("src/a/b/C.java").matches());
-        assertTrue(EditorConfigFile.globToPattern("*.java").matcher("a/B.java").matches(),
+        assertTrue(Glob.compile("*.{java,kt}").matches("A.kt"));
+        assertFalse(Glob.compile("*.{java,kt}").matches("A.xml"));
+        assertTrue(Glob.compile("src/**.java").matches("src/a/b/C.java"));
+        assertTrue(Glob.compile("*.java").matches("a/B.java"),
                 "a glob without a slash matches at any depth");
-        assertFalse(EditorConfigFile.globToPattern("src/*.java").matcher("src/a/B.java").matches(),
+        assertFalse(Glob.compile("src/*.java").matches("src/a/B.java"),
                 "a single * does not cross directories");
-    }
-
-    @Test
-    @DisplayName("a glob with too many wildcards is refused")
-    void hostileGlobIsRefused() {
-        var glob = "*a".repeat(40);
-
-        assertThrows(IllegalArgumentException.class, () -> EditorConfigFile.globToPattern(glob));
-    }
-
-    @Test
-    @DisplayName("a choice costs one plus its largest alternative, not the sum of its alternatives")
-    void globComplexityOfAlternatives() {
-        assertEquals(2, EditorConfigFile.globComplexity("{*.ant,*.fxml,*.xml,*.xsd}"));
-        assertEquals(5, EditorConfigFile.globComplexity("*a**b{c*,d}*"));
-        // nesting: the outer choice, then the dearer alternative {b*,c*d*} (one for the choice, two stars)
-        assertEquals(4, EditorConfigFile.globComplexity("{a*,{b*,c*d*}}"));
-        assertEquals(1, EditorConfigFile.globComplexity("{1..3}"));
-        // an unmatched brace, an escaped brace and an escaped star are literal text: the stars after them still count
-        assertEquals(3, EditorConfigFile.globComplexity("{*a*b*"));
-        assertEquals(2, EditorConfigFile.globComplexity("\\{*a*"));
-        assertEquals(2, EditorConfigFile.globComplexity("\\**[*]a*"));
-        assertEquals(0, EditorConfigFile.globComplexity("a\\{b\\}"));
     }
 
     @Test
     @DisplayName("an unmatched brace is literal text in the pattern")
     void unmatchedBraceIsLiteral() {
-        var pattern = EditorConfigFile.globToPattern("a{b");
-        assertTrue(pattern.matcher("a{b").matches());
-        assertFalse(pattern.matcher("ab").matches());
-        var afterGroup = EditorConfigFile.globToPattern("{x,y}{z");
-        assertTrue(afterGroup.matcher("y{z").matches());
-        var escaped = EditorConfigFile.globToPattern("a\\{b,c\\}");
-        assertTrue(escaped.matcher("a{b,c}").matches());
+        var pattern = Glob.compile("a{b");
+        assertTrue(pattern.matches("a{b"));
+        assertFalse(pattern.matches("ab"));
+        var afterGroup = Glob.compile("{x,y}{z");
+        assertTrue(afterGroup.matches("y{z"));
+        var escaped = Glob.compile("a\\{b,c\\}");
+        assertTrue(escaped.matches("a{b,c}"));
     }
 
     @Test
     @DisplayName("nested choices match every combination")
     void nestedChoices() {
-        var pattern = EditorConfigFile.globToPattern("{a,{b,c}d}.x");
-        assertTrue(pattern.matcher("a.x").matches());
-        assertTrue(pattern.matcher("bd.x").matches());
-        assertTrue(pattern.matcher("cd.x").matches());
-        assertFalse(pattern.matcher("b.x").matches());
+        var pattern = Glob.compile("{a,{b,c}d}.x");
+        assertTrue(pattern.matches("a.x"));
+        assertTrue(pattern.matches("bd.x"));
+        assertTrue(pattern.matches("cd.x"));
+        assertFalse(pattern.matches("b.x"));
     }
 
     @Test
-    @DisplayName("pathological globs are refused by the one complexity budget, whatever mix they use")
-    void pathologicalGlobsAreRefused() {
+    @DisplayName("globs that make a backtracking matcher hang are matched in linear time")
+    void pathologicalGlobsAreMatchedFast() {
+        var reportedGlob = "**a**a**a**a**a**a**b";
+        var longName = "a".repeat(130) + ".java";
         for (var glob : new String[] {
+                reportedGlob,
                 "{a,a}".repeat(20) + "b",
-                "*a".repeat(20),
-                "{*a,b*}".repeat(12),
-                "{{{{{{{{{{{{{{{{{{{{a,b},c},d},e},f},g},h},i},j},k},l},m},n},o},p},q},r},s},t}",
-                "a/" + "{*,**}".repeat(10),
-                "x".repeat(300)}) {
-            assertThrows(IllegalArgumentException.class, () -> EditorConfigFile.globToPattern(glob), glob);
+                "*a".repeat(40) + "b",
+                "{*a,b*}".repeat(12) + "z",
+                "a/" + "{*,**}".repeat(10) + "b",
+                "{{{{{{{{{{{{{{{{{{{{a,b},c},d},e},f},g},h},i},j},k},l},m},n},o},p},q},r},s},t}" + "*".repeat(30) + "b"}) {
+            var compiled = Glob.compile(glob);
+            var started = System.nanoTime();
+            assertFalse(compiled.matches(longName), glob);
+            assertFalse(compiled.matches("a/".repeat(60) + longName), glob);
+            assertTrue(System.nanoTime() - started < 1_000_000_000L, glob + " took too long");
         }
-        // the real monorepo glob stays well inside the budget
-        EditorConfigFile.globToPattern("{*.ant,*.fxml,*.jhm,*.jnlp,*.jrxml,*.rng,*.tld,*.wsdl,*.xml,*.xsd,*.xsl,*.xslt}");
+        // and it still finds the match when there is one
+        assertTrue(Glob.compile(reportedGlob).matches("a".repeat(100) + "b"));
+    }
+
+    @Test
+    @DisplayName("the reported hostile .editorconfig is read within a second for a 130-character file name")
+    void hostileEditorConfigIsReadWithinASecond() throws IOException {
+        write(".editorconfig", "root = true\n[**a**a**a**a**a**a**b]\nindent_size = 2\n");
+        var file = write("a".repeat(130) + ".java", "");
+
+        var started = System.nanoTime();
+        var properties = EditorConfigFile.propertiesFor(file);
+
+        assertTrue(System.nanoTime() - started < 1_000_000_000L);
+        assertFalse(properties.containsKey("indent_size"));
+    }
+
+    @Test
+    @DisplayName("a glob longer than 256 characters is refused")
+    void tooLongGlobIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Glob.compile("x".repeat(300)));
+    }
+
+    @Test
+    @DisplayName("the real monorepo glob, character classes, ranges and ? behave like EditorConfig")
+    void ordinaryGlobs() {
+        var monorepo = Glob.compile("{*.ant,*.fxml,*.jhm,*.jnlp,*.jrxml,*.rng,*.tld,*.wsdl,*.xml,*.xsd,*.xsl,*.xslt}");
+        assertTrue(monorepo.matches("conf/pom.xml"));
+        assertFalse(monorepo.matches("conf/pom.xmlx"));
+        assertTrue(Glob.compile("file[0-9].txt").matches("file7.txt"));
+        assertFalse(Glob.compile("file[0-9].txt").matches("fileA.txt"));
+        assertTrue(Glob.compile("file[!0-9].txt").matches("fileA.txt"));
+        assertTrue(Glob.compile("a?c").matches("abc"));
+        assertFalse(Glob.compile("a?c").matches("a/c"));
+        assertTrue(Glob.compile("{1..3}.txt").matches("2.txt"));
+        assertFalse(Glob.compile("{1..3}.txt").matches("4.txt"));
+        assertTrue(Glob.compile("{-2..2}").matches("-1"));
+        assertTrue(Glob.compile("/src/*.java").matches("src/A.java"));
+        assertFalse(Glob.compile("/src/*.java").matches("x/src/A.java"));
+        assertTrue(Glob.compile("*").matches("A.java"));
+        assertTrue(Glob.compile("a\\*b").matches("a*b"));
+        assertFalse(Glob.compile("a\\*b").matches("axb"));
+        assertThrows(IllegalArgumentException.class, () -> Glob.compile("[]"));
+        assertThrows(IllegalArgumentException.class, () -> Glob.compile("[z-a]"));
+        assertThrows(IllegalArgumentException.class, () -> Glob.compile("{1..5000}"));
+    }
+
+    @Test
+    @DisplayName("a range whose size overflows a long, and a glob that compiles to a huge program, are refused")
+    void rangeOverflowAndProgramSizeAreBounded() {
+        assertThrows(IllegalArgumentException.class, () -> Glob.compile("{-9223372036854775808..9223372036854775807}"));
+        assertThrows(IllegalArgumentException.class, () -> Glob.compile("{0..9223372036854775807}"));
+        assertThrows(IllegalArgumentException.class, () -> Glob.compile("{-999999999999999999..999999999999999999}"));
+        assertThrows(IllegalArgumentException.class, () -> Glob.compile("{1..999}".repeat(30)));
+        // a range of exactly 1000 members, at the limit, is still accepted
+        assertTrue(Glob.compile("{1000..1999}").matches("1999"));
+        assertTrue(Glob.compile("{1..999}").matches("999"));
     }
 
     @Test
     @DisplayName("an escaped comma, brace or a bracket class never splits or closes a {a,b} choice")
     void alternativesAreSplitTheSameWayEverywhere() {
         // the escaped comma is part of the first alternative, so the choice is "a,b" or "c"
-        var escapedComma = EditorConfigFile.globToPattern("{a\\,b,c}");
-        assertTrue(escapedComma.matcher("a,b").matches());
-        assertTrue(escapedComma.matcher("c").matches());
-        assertFalse(escapedComma.matcher("a").matches());
-        assertFalse(escapedComma.matcher("b").matches());
+        var escapedComma = Glob.compile("{a\\,b,c}");
+        assertTrue(escapedComma.matches("a,b"));
+        assertTrue(escapedComma.matches("c"));
+        assertFalse(escapedComma.matches("a"));
+        assertFalse(escapedComma.matches("b"));
         // the escaped brace does not close the choice
-        var escapedBrace = EditorConfigFile.globToPattern("{a\\},b}");
-        assertTrue(escapedBrace.matcher("a}").matches());
-        assertTrue(escapedBrace.matcher("b").matches());
+        var escapedBrace = Glob.compile("{a\\},b}");
+        assertTrue(escapedBrace.matches("a}"));
+        assertTrue(escapedBrace.matches("b"));
         // a comma and a closing brace inside a character class are literal
-        var classWithComma = EditorConfigFile.globToPattern("{[,]a,b}");
-        assertTrue(classWithComma.matcher(",a").matches());
-        assertTrue(classWithComma.matcher("b").matches());
-        assertFalse(classWithComma.matcher("a").matches());
-        var classWithBrace = EditorConfigFile.globToPattern("{[}]a,b}");
-        assertTrue(classWithBrace.matcher("}a").matches());
-        assertTrue(classWithBrace.matcher("b").matches());
-        // the wildcard count reads the same alternatives: "a\\,*" is one alternative with one wildcard
-        assertEquals(2, EditorConfigFile.globComplexity("{a\\,*,b}"));
-        assertEquals(2, EditorConfigFile.globComplexity("{[,]*,b}"));
-        assertEquals(3, EditorConfigFile.globComplexity("{a*,b}*"));
+        var classWithComma = Glob.compile("{[,]a,b}");
+        assertTrue(classWithComma.matches(",a"));
+        assertTrue(classWithComma.matches("b"));
+        assertFalse(classWithComma.matches("a"));
+        var classWithBrace = Glob.compile("{[}]a,b}");
+        assertTrue(classWithBrace.matches("}a"));
+        assertTrue(classWithBrace.matches("b"));
     }
 }
