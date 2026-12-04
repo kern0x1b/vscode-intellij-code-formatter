@@ -36,6 +36,7 @@ new_repo() {
     git -C "$repo" init -q
     git -C "$repo" config user.email test@example.invalid
     git -C "$repo" config user.name test
+    git -C "$repo" config commit.gpgsign false
     printf 'root = true\n\n[*]\nindent_style = space\nindent_size = 4\n' >"$repo/.editorconfig"
     echo "$repo"
 }
@@ -122,6 +123,30 @@ expect "pre-commit: old unformatted line is not reported" bash -c '! grep -q "A.
 printf 'class A {\n    int  old ;\n    int fresh;\n}\n' >"$repo/A.java"
 git -C "$repo" add A.java
 (cd "$repo" && "$PRE_COMMIT") ; expect "pre-commit: formatted staged line passes" test "$?" -eq 0
+
+# 9. an edit that only deletes a line leaves the other unformatted lines alone
+repo=$(new_repo deletion)
+printf 'class A {\n    int  a ;\n    int  b ;\n}\n' >"$repo/A.java"
+git -C "$repo" add -A && git -C "$repo" commit -qm init
+printf 'class A {\n    int  a ;\n}\n' >"$repo/A.java"
+echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/A.java\"}}" | "$HOOK"
+expect "deleted line: exit 0" test "$?" -eq 0
+expect "deleted line: other lines untouched" contains "$repo/A.java" "    int  a ;"
+
+# 10. a repository without any commit: the file counts as new and is formatted completely
+repo=$(new_repo nohead)
+printf 'class N{int  a ;}\n' >"$repo/N.java"
+git -C "$repo" add N.java
+echo "{\"cwd\":\"$repo\",\"tool_input\":{\"file_path\":\"$repo/N.java\"}}" | "$HOOK"
+expect "no HEAD: exit 0" test "$?" -eq 0
+expect "no HEAD: file formatted" contains "$repo/N.java" "class N {"
+
+# 11. pre-commit fails with 2 (not 1) when the formatter cannot run
+repo=$(new_repo precommit-broken)
+printf 'class A {\n}\n' >"$repo/A.java"
+git -C "$repo" add A.java
+(cd "$repo" && IDEA_FORMAT_BIN=/nonexistent "$PRE_COMMIT") 2>/dev/null
+expect "pre-commit: unusable formatter exits 2" test "$?" -eq 2
 
 echo "$passed passed, $failures failed"
 [[ $failures -eq 0 ]]

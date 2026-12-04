@@ -40,7 +40,7 @@ find_formatter() {
 }
 
 java_major() {
-    "$1/bin/java" -version 2>&1 | grep -m1 ' version "' | cut -d'"' -f2 | cut -d. -f1
+    "$1/bin/java" -version 2>&1 | grep -m1 ' version "' | cut -d'"' -f2 | sed 's/[^0-9].*//'
 }
 
 # The formatter needs Java 25+. The first JDK that is new enough wins; JAVA_HOME often points at the
@@ -110,9 +110,10 @@ for file in "${selected[@]}"; do
     file_name=$(basename "$file")
 
     # Tracked in the git repository it lives in?
-    if git -C "$file_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+    # (a repository without a commit has no HEAD to compare with: its files are all new)
+    if git -C "$file_dir" rev-parse --verify --quiet HEAD >/dev/null 2>&1 \
         && git -C "$file_dir" ls-files --error-unmatch -- "$file_name" >/dev/null 2>&1; then
-        diff_output=$(cd "$file_dir" && git diff --relative -U0 HEAD -- "$file_name") || fail "git diff failed for $file"
+        diff_output=$(cd "$file_dir" && git diff --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ --relative -U0 HEAD -- "$file_name") || fail "git diff failed for $file"
         [[ -n "$diff_output" ]] || continue   # nothing changed against HEAD, nothing to format
         (cd "$file_dir" && "$FORMATTER" --diff <<<"$diff_output") || fail "formatter failed for $file (exit $?)"
     else

@@ -11,7 +11,7 @@ Needs **Java 25 or newer** to run.
 # Script: installs ~/.local/bin/idea-format (IDEA_FORMAT_PREFIX changes the prefix, IDEA_FORMAT_VERSION the release)
 curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh | bash
 
-# Homebrew (a tap with the formula in packaging/homebrew; it brings openjdk@25)
+# Homebrew (no tap is published yet; the formula template is in packaging/homebrew; it brings openjdk@25)
 brew install <tap>/idea-format
 
 # From source

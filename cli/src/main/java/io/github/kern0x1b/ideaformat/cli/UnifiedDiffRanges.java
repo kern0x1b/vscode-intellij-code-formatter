@@ -31,7 +31,7 @@ public final class UnifiedDiffRanges {
         String line;
         while ((line = diff.readLine()) != null) {
             if (line.startsWith("+++ ")) {
-                var path = line.substring(4).split("\t")[0];
+                var path = unquote(line.substring(4).split("\t")[0]);
                 if (path.equals("/dev/null")) {
                     current = null;
                 } else {
@@ -50,5 +50,36 @@ public final class UnifiedDiffRanges {
             }
         }
         return result;
+    }
+
+    /**
+     * Git quotes a path with special characters in C style ({@code "b/\303\244.java"}): the escapes are
+     * resolved, the octal ones as UTF-8 bytes.
+     */
+    static String unquote(String path) {
+        if (path.length() < 2 || path.charAt(0) != '"' || path.charAt(path.length() - 1) != '"') {
+            return path;
+        }
+        var bytes = new java.io.ByteArrayOutputStream();
+        for (var i = 1; i < path.length() - 1; i++) {
+            var c = path.charAt(i);
+            if (c != '\\') {
+                bytes.writeBytes(String.valueOf(c).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                continue;
+            }
+            var next = path.charAt(++i);
+            if (next >= '0' && next <= '7') {
+                var end = Math.min(i + 3, path.length() - 1);
+                bytes.write(Integer.parseInt(path.substring(i, end), 8));
+                i = end - 1;
+            } else {
+                bytes.write(switch (next) {
+                    case 'n' -> '\n';
+                    case 't' -> '\t';
+                    default -> next;
+                });
+            }
+        }
+        return bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
     }
 }

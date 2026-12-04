@@ -15,7 +15,7 @@ url="${3:-https://github.com/kern0x1b/vscode-intellij-code-formatter/releases/do
 
 [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "render-formula.sh: not a version: $version" >&2; exit 2; }
 [[ "$sha256" =~ ^[0-9a-f]{64}$ ]] || { echo "render-formula.sh: not a SHA-256 (64 lower-case hex digits): $sha256" >&2; exit 2; }
-[[ "$url" != *'|'* ]] || { echo "render-formula.sh: the URL must not contain '|'" >&2; exit 2; }
+[[ "$url" =~ ^[A-Za-z0-9:/._~%+=-]+$ ]] || { echo "render-formula.sh: the URL has characters that are not allowed: $url" >&2; exit 2; }
 
 template="$(dirname "${BASH_SOURCE[0]}")/idea-format.rb.in"
 formula=$(sed -e "s|@SHA256@|$sha256|g" -e "s|@URL@|$url|g" "$template")

@@ -90,13 +90,24 @@ suite('IntelliJ Formatter in VS Code', () => {
 
     test('formats only the requested range', async () => {
         const document = await vscode.workspace.openTextDocument(sampleFile);
-        const firstMethod = new vscode.Range(1, 0, 3, 0);
+        const firstMethod = new vscode.Range(1, 0, 3, document.lineAt(3).text.length);
         const edits = await vscode.commands.executeCommand<vscode.TextEdit[] | undefined>(
             'vscode.executeFormatRangeProvider', document.uri, firstMethod, { tabSize: 4, insertSpaces: true });
         const result = applyEdits(document, edits ?? []);
         const secondMethodAsWritten = document.getText().split('\n').slice(5).join('\n');
         assert.ok(result.includes('  void first() {\n    int a = 1;\n  }'), `first method is not formatted:\n${result}`);
         assert.ok(result.endsWith(secondMethodAsWritten), `second method was touched:\n${result}`);
+        assert.deepStrictEqual(shownErrors, []);
+    });
+
+    test('a range ending at the start of a line does not include that line', async () => {
+        const document = await vscode.workspace.openTextDocument(sampleFile);
+        const throughFirstBody = new vscode.Range(1, 0, 3, 0);
+        const edits = await vscode.commands.executeCommand<vscode.TextEdit[] | undefined>(
+            'vscode.executeFormatRangeProvider', document.uri, throughFirstBody, { tabSize: 4, insertSpaces: true });
+        const result = applyEdits(document, edits ?? []);
+        assert.ok(result.includes('  void first() {\n    int a = 1;\n'), `lines 2-3 are not formatted:\n${result}`);
+        assert.strictEqual(result.split('\n')[3], document.getText().split('\n')[3], 'line 4 was touched');
         assert.deepStrictEqual(shownErrors, []);
     });
 

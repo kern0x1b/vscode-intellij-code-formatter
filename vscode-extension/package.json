@@ -48,7 +48,8 @@
                 "intellijFormatter.javaPath": {
                     "type": "string",
                     "default": "java",
-                    "description": "Path to the Java executable (Java 25 or newer)."
+                    "description": "Path to the Java executable (Java 25 or newer).",
+                    "scope": "machine"
                 },
                 "intellijFormatter.codeStylePath": {
                     "type": "string",
@@ -133,7 +134,8 @@
         "lint": "eslint src --ext ts",
         "test": "node --test out/test/",
         "package": "vsce package",
-        "test:integration": "npm run compile && node out/integration/runTests.js"
+        "test:integration": "npm run compile && npm run integration",
+        "integration": "node out/integration/runTests.js"
     },
     "devDependencies": {
         "@types/mocha": "^10.0.10",
@@ -160,5 +162,10 @@
         "color": "#1e1e1e",
         "theme": "dark"
     },
-    "license": "MIT"
+    "license": "MIT",
+    "capabilities": {
+        "untrustedWorkspaces": {
+            "supported": true
+        }
+    }
 }

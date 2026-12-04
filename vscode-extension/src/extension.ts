@@ -20,18 +20,26 @@ export function activate(context: vscode.ExtensionContext) {
         );
     }
 
+    // The commands run this extension's provider itself: the generic editor.action.formatDocument would run
+    // whichever formatter is the default for the language.
     context.subscriptions.push(
         vscode.commands.registerCommand('intellijFormatter.formatDocument', async () => {
             const editor = vscode.window.activeTextEditor;
-            if (editor && isLanguageEnabled(editor.document.languageId)) {
-                await vscode.commands.executeCommand('editor.action.formatDocument');
+            if (!editor || !requireEnabled(editor.document.languageId)) {
+                return;
             }
+            await applyEdits(editor, await provider.provideDocumentFormattingEdits(editor.document));
         }),
         vscode.commands.registerCommand('intellijFormatter.formatSelection', async () => {
             const editor = vscode.window.activeTextEditor;
-            if (editor && isLanguageEnabled(editor.document.languageId) && !editor.selection.isEmpty) {
-                await vscode.commands.executeCommand('editor.action.formatSelection');
+            if (!editor || !requireEnabled(editor.document.languageId)) {
+                return;
             }
+            if (editor.selection.isEmpty) {
+                vscode.window.showWarningMessage('IntelliJ Formatter: select the lines to format first.');
+                return;
+            }
+            await applyEdits(editor, await provider.provideDocumentRangeFormattingEdits(editor.document, editor.selection));
         })
     );
 
@@ -44,6 +52,21 @@ export function deactivate() {
 
 function getConfig(): vscode.WorkspaceConfiguration {
     return vscode.workspace.getConfiguration('intellijFormatter');
+}
+
+/** For the commands: says why nothing happens when the formatter is off for the language. */
+function requireEnabled(languageId: string): boolean {
+    if (isLanguageEnabled(languageId)) {
+        return true;
+    }
+    vscode.window.showWarningMessage(`IntelliJ Formatter is disabled or does not support ${languageId} files.`);
+    return false;
+}
+
+async function applyEdits(editor: vscode.TextEditor, edits: vscode.TextEdit[] | null): Promise<void> {
+    if (edits && edits.length > 0) {
+        await editor.edit((builder) => edits.forEach((edit) => builder.replace(edit.range, edit.newText)));
+    }
 }
 
 function isLanguageEnabled(languageId: string): boolean {
@@ -64,7 +87,9 @@ class IntelliJFormattingProvider implements
     }
 
     provideDocumentRangeFormattingEdits(document: vscode.TextDocument, range: vscode.Range): Promise<vscode.TextEdit[] | null> {
-        return this.provideEdits(document, { startLine: range.start.line + 1, endLine: range.end.line + 1 });
+        // a selection that ends at the start of a line does not include that line
+        const lastLine = range.end.character === 0 && range.end.line > range.start.line ? range.end.line - 1 : range.end.line;
+        return this.provideEdits(document, { startLine: range.start.line + 1, endLine: lastLine + 1 });
     }
 
     private async provideEdits(document: vscode.TextDocument, range?: LineRange): Promise<vscode.TextEdit[] | null> {

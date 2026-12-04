@@ -55,7 +55,7 @@ public final class EditorConfigStyle {
                 FILE_WIDE_KEYS.forEach((key, name) -> {
                     var value = properties.get(key);
                     if (value != null && mapper.getAccessor(name) != null) {
-                        mapper.getAccessor(name).setFromString(value);
+                        requireAccepted(mapper.getAccessor(name).setFromString(value), key, value, file);
                     }
                 });
             }
@@ -65,7 +65,7 @@ public final class EditorConfigStyle {
                 for (var key : editorConfigKeys(mapper, name)) {
                     var value = properties.get(key);
                     if (value != null) {
-                        mapper.getAccessor(name).setFromString(value);
+                        requireAccepted(mapper.getAccessor(name).setFromString(value), key, value, file);
                         used.add(key);
                     }
                 }
@@ -78,6 +78,13 @@ public final class EditorConfigStyle {
             }
         }
         return new Result(settings, properties, unused);
+    }
+
+    /** A value the IDE cannot read is an error: formatting on with the setting ignored would hide a typo. */
+    private static void requireAccepted(boolean accepted, String key, String value, Path file) {
+        if (!accepted) {
+            throw new IllegalArgumentException("invalid value '" + value + "' for " + key + " in the .editorconfig of " + file);
+        }
     }
 
     /** Names under which {@code .editorconfig} can address a mapped property. */

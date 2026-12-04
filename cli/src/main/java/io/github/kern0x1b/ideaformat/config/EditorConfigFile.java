@@ -23,6 +23,9 @@ final class EditorConfigFile {
 
     private static final String FILE_NAME = ".editorconfig";
 
+    /** Keys whose values are matched literally: the markers the formatter searches for in comments. */
+    private static final java.util.Set<String> CASE_SENSITIVE_KEYS = java.util.Set.of("ij_formatter_off_tag", "ij_formatter_on_tag");
+
     /** Limit on the members of a {@code {n1..n2}} range and on wildcards per glob, keeping matching cheap. */
     private static final long MAX_RANGE_SIZE = 1000;
     private static final int MAX_WILDCARDS = 16;
@@ -102,7 +105,11 @@ final class EditorConfigFile {
                 throw new IllegalArgumentException(directory.resolve(FILE_NAME) + ": cannot parse line '" + rawLine + "'");
             }
             var key = line.substring(0, separator).strip().toLowerCase();
-            var value = line.substring(separator + 1).strip().toLowerCase();
+            var value = line.substring(separator + 1).strip();
+            // Keys and the values of the standard keys are case-insensitive; the formatter tags are literal text
+            if (!CASE_SENSITIVE_KEYS.contains(key)) {
+                value = value.toLowerCase();
+            }
             if (current == null) {
                 if ("root".equals(key)) {
                     root = "true".equals(value);

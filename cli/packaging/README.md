@@ -2,8 +2,8 @@
 
 ## Homebrew tap
 
-A tap is a separate GitHub repository named `homebrew-<name>` that holds `Formula/idea-format.rb`;
-this directory keeps the formula to copy from, [homebrew/idea-format.rb](homebrew/idea-format.rb).
+No tap is published yet. A tap is a separate GitHub repository named `homebrew-<name>` that holds `Formula/idea-format.rb`;
+this directory keeps the formula to copy from, [homebrew/idea-format.rb.in](homebrew/idea-format.rb.in) (a template, see below).
 `kern0x1b/homebrew-penstock` is the model: a repository with `Formula/<name>.rb` and a short README.
 
 ```bash

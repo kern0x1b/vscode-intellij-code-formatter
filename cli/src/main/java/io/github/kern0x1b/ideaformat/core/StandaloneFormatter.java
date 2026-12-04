@@ -155,7 +155,9 @@ public class StandaloneFormatter {
             throw e;
         } catch (Exception e) {
             BootstrapLogger.warn(COMPONENT, "Formatting failed for " + fileName, e);
-            throw new FormattingException("Formatting failed: " + e.getMessage(), e);
+            // an exception thrown on the UI thread arrives wrapped, without a message of its own
+            var cause = e instanceof InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+            throw new FormattingException("Formatting failed: " + cause, cause);
         }
     }
 

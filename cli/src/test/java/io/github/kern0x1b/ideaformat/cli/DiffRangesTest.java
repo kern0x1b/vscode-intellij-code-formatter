@@ -66,4 +66,14 @@ class DiffRangesTest {
 
         assertEquals(List.of(new LineDiff.Hunk(2, 0, 1)), hunks);
     }
+
+    @Test
+    @DisplayName("git's quoted paths with escapes are resolved")
+    void resolvesQuotedPaths() throws IOException {
+        var diff = "--- /dev/null\n+++ \"b/\\303\\244 x.java\"\n@@ -0,0 +1,2 @@\n+a\n+b\n";
+
+        var parsed = UnifiedDiffRanges.parse(new BufferedReader(new StringReader(diff)));
+
+        assertEquals(java.util.List.of("\u00e4 x.java"), java.util.List.copyOf(parsed.keySet()));
+    }
 }

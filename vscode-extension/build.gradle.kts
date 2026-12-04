@@ -14,7 +14,6 @@ val npmInstall = tasks.register<Exec>("npmInstall") {
     commandLine("npm", "ci")
     inputs.file(extensionDir.file("package-lock.json"))
     outputs.dir(extensionDir.dir("node_modules"))
-    onlyIf { !extensionDir.dir("node_modules").asFile.exists() }
 }
 
 val compile = tasks.register<Exec>("compile") {
@@ -53,7 +52,7 @@ val integrationTest = tasks.register<Exec>("integrationTest") {
     description = "Runs the extension in a real VS Code against the bundled formatter"
     dependsOn(compile, bundleFormatter)
     workingDir = extensionDir.asFile
-    commandLine("npm", "run", "test:integration")
+    commandLine("npm", "run", "integration")
     val java25 = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
     doFirst { environment("IDEA_FORMAT_TEST_JAVA", java25.get().executablePath.asFile.absolutePath) }
     inputs.dir(extensionDir.dir("src"))

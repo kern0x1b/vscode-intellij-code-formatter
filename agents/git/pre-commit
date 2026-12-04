@@ -5,6 +5,8 @@
 #
 # Install:   cp agents/git/pre-commit .git/hooks/pre-commit        (or symlink it, or use core.hooksPath)
 # Fix:       git diff -U0 --cached | idea-format --diff && git add -p
+# Limits: the lines are taken from the staged diff and the files are read from the working tree, so with
+# partial staging (git add -p) the check applies to the working-tree lines; a renamed file counts as new.
 # Needs idea-format on PATH (or IDEA_FORMAT_BIN) and a JDK 25 (IDEA_FORMAT_JAVA_HOME or java on PATH).
 
 set -u
@@ -18,12 +20,17 @@ command -v "$formatter" >/dev/null 2>&1 || [[ -x "$formatter" ]] || {
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
 # Paths in the diff are relative to the repository root, which is the directory we are in now.
-diff_output=$(git diff --cached --no-ext-diff --diff-filter=AM -U0) || exit 2
+diff_output=$(git diff --cached --no-color --no-ext-diff --no-renames --src-prefix=a/ --dst-prefix=b/ --diff-filter=AM -U0) || exit 2
 [[ -n "$diff_output" ]] || exit 0
 
-if ! "$formatter" --check --diff <<<"$diff_output"; then
+"$formatter" --check --diff <<<"$diff_output"
+status=$?
+if [[ $status -eq 1 ]]; then
     echo >&2
     echo "pre-commit: the lines above are not formatted. Format the changed lines with:" >&2
     echo "    git diff -U0 --cached | idea-format --diff" >&2
     exit 1
+elif [[ $status -ne 0 ]]; then
+    echo "pre-commit: idea-format failed (exit $status), see its message above" >&2
+    exit 2
 fi

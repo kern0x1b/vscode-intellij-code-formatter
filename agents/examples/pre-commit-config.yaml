@@ -5,6 +5,7 @@ repos:
     hooks:
       - id: idea-format
         name: idea-format (changed lines)
+        # the path where you copied agents/git/pre-commit to (in this repository: ./agents/git/pre-commit)
         entry: ./agents/git/pre-commit
         language: system
         pass_filenames: false

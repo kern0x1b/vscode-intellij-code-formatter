@@ -35,10 +35,12 @@ if [[ -n "${IDEA_FORMAT_ARCHIVE:-}" ]]; then
 else
     version="${IDEA_FORMAT_VERSION:-}"
     if [[ -z "$version" ]]; then
-        tag=$(curl -fsSL "https://api.github.com/repos/$REPOSITORY/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n1)
+        latest=$(curl -fsSL "https://api.github.com/repos/$REPOSITORY/releases/latest") || die "cannot find the latest release of $REPOSITORY"
+        tag=$(sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' <<<"$latest" | head -n1)
         [[ -n "$tag" ]] || die "cannot find the latest release of $REPOSITORY"
         version="${tag#v}"
     fi
+    [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "not a version: $version"
     name="idea-format-$version.tar.gz"
     base="https://github.com/$REPOSITORY/releases/download/v$version"
     archive="$workdir/$name"

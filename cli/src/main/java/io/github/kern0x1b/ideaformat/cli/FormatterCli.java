@@ -71,6 +71,9 @@ public final class FormatterCli {
             return EXIT_ERROR;
         }
         if (targets.isEmpty()) {
+            if (diffFromStdin) {
+                return EXIT_OK; // a diff without added or changed lines of a supported file has nothing to format
+            }
             err.println("Error: no files to format");
             return EXIT_ERROR;
         }
@@ -94,7 +97,7 @@ public final class FormatterCli {
         for (var target : targets.entrySet()) {
             try {
                 differences |= process(target.getKey(), target.getValue());
-            } catch (CodeStyleLoadException | FormattingException | IOException e) {
+            } catch (CodeStyleLoadException | FormattingException | IOException | IllegalArgumentException e) {
                 err.println(target.getKey() + ": " + e.getMessage());
                 failed = true;
             }
@@ -127,7 +130,15 @@ public final class FormatterCli {
                     + "(or --default-style to use IntelliJ's defaults)");
         }
 
-        var original = Files.readString(file, StandardCharsets.UTF_8);
+        String text;
+        try {
+            text = Files.readString(file, StandardCharsets.UTF_8);
+        } catch (java.nio.charset.CharacterCodingException e) {
+            throw new IOException("not valid UTF-8", e);
+        }
+        // A byte order mark is not part of the code: format without it and put it back
+        var byteOrderMark = text.startsWith("\uFEFF") ? "\uFEFF" : "";
+        var original = text.substring(byteOrderMark.length());
         var formatted = StandaloneFormatter.format(original, fileName, ranges, settings);
         if (formatted.equals(original)) {
             return false;
@@ -144,7 +155,7 @@ public final class FormatterCli {
             }
             return true;
         }
-        Files.writeString(file, formatted, StandardCharsets.UTF_8);
+        Files.writeString(file, byteOrderMark + formatted, StandardCharsets.UTF_8);
         if (verbose) {
             err.println("formatted " + file);
         }

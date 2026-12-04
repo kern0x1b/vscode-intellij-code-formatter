@@ -42,6 +42,12 @@ class FormatterCliTest {
         CodeStyleLoader.reset();
     }
 
+    private int runWithDiff(String diff, String... args) {
+        var cli = new FormatterCli(new PrintStream(stdout, true, StandardCharsets.UTF_8),
+                new PrintStream(stderr, true, StandardCharsets.UTF_8));
+        return cli.run(args, new BufferedReader(new StringReader(diff)));
+    }
+
     private int run(String... args) {
         var cli = new FormatterCli(new PrintStream(stdout, true, StandardCharsets.UTF_8),
                 new PrintStream(stderr, true, StandardCharsets.UTF_8));
@@ -195,5 +201,60 @@ class FormatterCliTest {
         assertEquals(FormatterCli.EXIT_DIFFERENCES, exit);
         assertTrue(stdout.toString().contains("A.java:1"));
         assertTrue(stdout.toString().contains("B.java:1"));
+    }
+
+    @Test
+    @DisplayName("--diff with nothing to format is a success, not an error")
+    void emptyDiffIsNotAnError() {
+        var onlyDeletions = "--- a/A.java\n+++ b/A.java\n@@ -3,2 +2,0 @@\n-x\n-y\n";
+        var onlyDocs = "--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n+text\n";
+
+        assertEquals(0, runWithDiff("", "--check", "--diff", "--default-style"), stderr.toString());
+        assertEquals(0, runWithDiff(onlyDeletions, "--check", "--diff", "--default-style"), stderr.toString());
+        assertEquals(0, runWithDiff(onlyDocs, "--check", "--diff", "--default-style"), stderr.toString());
+    }
+
+    @Test
+    @DisplayName("a byte order mark is kept and is not formatted as code")
+    void keepsByteOrderMark() throws IOException {
+        var file = workDir.resolve("B.java");
+        Files.writeString(file, "\uFEFF" + UGLY, StandardCharsets.UTF_8);
+
+        assertEquals(0, run("--default-style", file.toString()), stderr.toString());
+
+        assertEquals("\uFEFFclass A {\n    void m() {\n        int x = 1;\n    }\n}\n", Files.readString(file));
+    }
+
+    @Test
+    @DisplayName("a file that is not UTF-8 is reported as such")
+    void reportsInvalidUtf8() throws IOException {
+        var file = workDir.resolve("C.java");
+        Files.write(file, new byte[] {'c', 'l', 'a', 's', 's', ' ', (byte) 0xE4, '{', '}'});
+
+        assertEquals(2, run("--default-style", file.toString()));
+
+        assertTrue(stderr.toString().contains("not valid UTF-8"), stderr.toString());
+    }
+
+    @Test
+    @DisplayName("a broken .editorconfig is an error (exit 2), not 'formatting differs' (exit 1)")
+    void brokenEditorConfigIsAnError() throws IOException {
+        Files.writeString(workDir.resolve(".editorconfig"), "root = true\n[*.java\nindent_size = 2\n");
+        var file = Files.writeString(workDir.resolve("D.java"), UGLY);
+
+        assertEquals(2, run("--check", file.toString()));
+
+        assertTrue(stderr.toString().contains("cannot parse line"), stderr.toString());
+    }
+
+    @Test
+    @DisplayName("an .editorconfig value the IDE cannot read is an error naming the key")
+    void invalidEditorConfigValueIsAnError() throws IOException {
+        Files.writeString(workDir.resolve(".editorconfig"), "root = true\n[*.java]\nindent_size = 2\nij_java_keep_blank_lines_in_code = zzz\n");
+        var file = Files.writeString(workDir.resolve("E.java"), UGLY);
+
+        assertEquals(2, run("--check", file.toString()));
+
+        assertTrue(stderr.toString().contains("invalid value 'zzz' for ij_java_keep_blank_lines_in_code"), stderr.toString());
     }
 }

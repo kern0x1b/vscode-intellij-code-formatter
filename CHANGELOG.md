@@ -24,8 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now packs the complete Kotlin runtime and the YAML, HTML and text-utility packages.
 - A Java found through `JDK_JAVA_OPTIONS` ("Picked up ...") no longer breaks the Java version check of
   `idea-format` and the hook.
+- The VS Code extension no longer registers Kotlin, Groovy and Gradle files, which the formatter rejects.
+  The `intellijFormatter.languages.kotlin|groovy|gradle` settings and the no-op `intellijFormatter.formatOnSave` are removed.
+- The extension treated a JVM killed by a signal as a success and used one shared temporary file name per
+  millisecond; it now fails and uses a private temporary directory per run.
+- The extension did not pass `--add-opens java.base/java.util.concurrent` (the CLI script did).
+- CLI: a broken `.editorconfig` (unparsable line, value the IDE cannot read) now exits with 2 and names the file and
+  key instead of formatting with partial settings; a byte order mark is kept; `--diff` with no changed lines exits 0.
+- Documentation: wrong `defaultFormatter` id, a non-existent `jarPath` setting, wrong debug property.
 
 ### Added
+- `intellijFormatter.codeStylePath` pointing to a missing file is an error that names the path.
 - `cli/install.sh` and a Homebrew formula (`cli/packaging/homebrew`); `./gradlew :cli:releaseArchive`.
 - `agents/`: a Claude Code plugin (PostToolUse hook formatting the lines an agent changed), a Codex hook, a git
   pre-commit hook, examples, and tests of the hooks.
@@ -36,14 +45,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Homebrew formula is a template; `cli/packaging/homebrew/render-formula.sh` fills in the release checksum and the
   release workflow attaches the finished `idea-format.rb`.
 - The Gradle settings fetch JDK 25 when it is not installed (foojay toolchain resolver).
-
-### Fixed
-- The VS Code extension no longer registers Kotlin, Groovy and Gradle files, which the formatter rejects.
-  The `intellijFormatter.languages.kotlin|groovy|gradle` settings and the no-op `intellijFormatter.formatOnSave` are removed.
-- The extension treated a JVM killed by a signal as a success and used one shared temporary file name per
-  millisecond; it now fails and uses a private temporary directory per run.
-- The extension did not pass `--add-opens java.base/java.util.concurrent` (the CLI script did).
-- Documentation: wrong `defaultFormatter` id, a non-existent `jarPath` setting, wrong debug property.
 
 ## [2026.3.1] - 2026-12-04
 
