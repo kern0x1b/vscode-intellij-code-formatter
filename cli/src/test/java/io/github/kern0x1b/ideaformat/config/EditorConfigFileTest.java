@@ -93,17 +93,57 @@ class EditorConfigFileTest {
         assertThrows(IllegalArgumentException.class, () -> EditorConfigFile.globToPattern(glob));
     }
 
-    @org.junit.jupiter.api.Test
-    @org.junit.jupiter.api.DisplayName("alternatives in braces count as the largest one, not as their sum")
-    void wildcardGroupsOfAlternatives() {
-        org.junit.jupiter.api.Assertions.assertEquals(1, EditorConfigFile.wildcardGroups("{*.ant,*.fxml,*.xml,*.xsd}"));
-        org.junit.jupiter.api.Assertions.assertEquals(4, EditorConfigFile.wildcardGroups("*a**b{c*,d}*"));
-        org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("{a*,{b*,c*d*}}"));
-        org.junit.jupiter.api.Assertions.assertEquals(0, EditorConfigFile.wildcardGroups("{1..3}"));
+    @Test
+    @DisplayName("a choice costs one plus its largest alternative, not the sum of its alternatives")
+    void globComplexityOfAlternatives() {
+        assertEquals(2, EditorConfigFile.globComplexity("{*.ant,*.fxml,*.xml,*.xsd}"));
+        assertEquals(5, EditorConfigFile.globComplexity("*a**b{c*,d}*"));
+        // nesting: the outer choice, then the dearer alternative {b*,c*d*} (one for the choice, two stars)
+        assertEquals(4, EditorConfigFile.globComplexity("{a*,{b*,c*d*}}"));
+        assertEquals(1, EditorConfigFile.globComplexity("{1..3}"));
         // an unmatched brace, an escaped brace and an escaped star are literal text: the stars after them still count
-        org.junit.jupiter.api.Assertions.assertEquals(3, EditorConfigFile.wildcardGroups("{*a*b*"));
-        org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("\\{*a*"));
-        org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("\\**[*]a*"));
+        assertEquals(3, EditorConfigFile.globComplexity("{*a*b*"));
+        assertEquals(2, EditorConfigFile.globComplexity("\\{*a*"));
+        assertEquals(2, EditorConfigFile.globComplexity("\\**[*]a*"));
+        assertEquals(0, EditorConfigFile.globComplexity("a\\{b\\}"));
+    }
+
+    @Test
+    @DisplayName("an unmatched brace is literal text in the pattern")
+    void unmatchedBraceIsLiteral() {
+        var pattern = EditorConfigFile.globToPattern("a{b");
+        assertTrue(pattern.matcher("a{b").matches());
+        assertFalse(pattern.matcher("ab").matches());
+        var afterGroup = EditorConfigFile.globToPattern("{x,y}{z");
+        assertTrue(afterGroup.matcher("y{z").matches());
+        var escaped = EditorConfigFile.globToPattern("a\\{b,c\\}");
+        assertTrue(escaped.matcher("a{b,c}").matches());
+    }
+
+    @Test
+    @DisplayName("nested choices match every combination")
+    void nestedChoices() {
+        var pattern = EditorConfigFile.globToPattern("{a,{b,c}d}.x");
+        assertTrue(pattern.matcher("a.x").matches());
+        assertTrue(pattern.matcher("bd.x").matches());
+        assertTrue(pattern.matcher("cd.x").matches());
+        assertFalse(pattern.matcher("b.x").matches());
+    }
+
+    @Test
+    @DisplayName("pathological globs are refused by the one complexity budget, whatever mix they use")
+    void pathologicalGlobsAreRefused() {
+        for (var glob : new String[] {
+                "{a,a}".repeat(20) + "b",
+                "*a".repeat(20),
+                "{*a,b*}".repeat(12),
+                "{{{{{{{{{{{{{{{{{{{{a,b},c},d},e},f},g},h},i},j},k},l},m},n},o},p},q},r},s},t}",
+                "a/" + "{*,**}".repeat(10),
+                "x".repeat(300)}) {
+            assertThrows(IllegalArgumentException.class, () -> EditorConfigFile.globToPattern(glob), glob);
+        }
+        // the real monorepo glob stays well inside the budget
+        EditorConfigFile.globToPattern("{*.ant,*.fxml,*.jhm,*.jnlp,*.jrxml,*.rng,*.tld,*.wsdl,*.xml,*.xsd,*.xsl,*.xslt}");
     }
 
     @Test
@@ -128,8 +168,8 @@ class EditorConfigFileTest {
         assertTrue(classWithBrace.matcher("}a").matches());
         assertTrue(classWithBrace.matcher("b").matches());
         // the wildcard count reads the same alternatives: "a\\,*" is one alternative with one wildcard
-        org.junit.jupiter.api.Assertions.assertEquals(1, EditorConfigFile.wildcardGroups("{a\\,*,b}"));
-        org.junit.jupiter.api.Assertions.assertEquals(1, EditorConfigFile.wildcardGroups("{[,]*,b}"));
-        org.junit.jupiter.api.Assertions.assertEquals(2, EditorConfigFile.wildcardGroups("{a*,b}*"));
+        assertEquals(2, EditorConfigFile.globComplexity("{a\\,*,b}"));
+        assertEquals(2, EditorConfigFile.globComplexity("{[,]*,b}"));
+        assertEquals(3, EditorConfigFile.globComplexity("{a*,b}*"));
     }
 }

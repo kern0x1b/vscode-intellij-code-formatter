@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Codex `Move to` patch formats only the lines changed in the moved file; range formatting keeps the line
   separators outside the range in files with mixed endings; the release workflow builds with a read-only token
   and publishes from a separate job.
-- An `.editorconfig` glob with more than six wildcard groups or 256 characters is rejected instead of hanging.
+- An `.editorconfig` glob longer than 256 characters, or over one complexity budget (wildcard groups, `{a,b}` choices and the implicit directory prefix), is rejected instead of hanging.
 
 ### Added
 - `intellijFormatter.codeStylePath` pointing to a missing file is an error that names the path.

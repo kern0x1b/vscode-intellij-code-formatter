@@ -26,12 +26,15 @@ final class EditorConfigFile {
     /** Keys whose values are matched literally: the markers the formatter searches for in comments. */
     private static final java.util.Set<String> CASE_SENSITIVE_KEYS = java.util.Set.of("ij_formatter_off_tag", "ij_formatter_on_tag");
 
-    /** Limit on the members of a {@code {n1..n2}} range and on wildcards per glob, keeping matching cheap. */
+    /** Limit on the members of a {@code {n1..n2}} range, keeping matching cheap. */
     private static final long MAX_RANGE_SIZE = 1000;
-    private static final int MAX_WILDCARD_GROUPS = 6;
     private static final int MAX_GLOB_LENGTH = 256;
-    /** Every {@code {a,b}} choice multiplies the ways a path can match, so a run of them backtracks exponentially. */
-    private static final int MAX_BRACE_GROUPS = 8;
+    /**
+     * One budget for everything that makes the compiled regular expression backtrack: wildcard groups, the implicit
+     * directory prefix of a glob without a slash, and every {@code {a,b}} choice (each multiplies the ways
+     * a path can match). See {@link #globComplexity}.
+     */
+    private static final int MAX_GLOB_COMPLEXITY = 8;
 
     private record Section(Pattern pattern, Map<String, String> properties) {
     }
@@ -131,14 +134,12 @@ final class EditorConfigFile {
 
     /** Converts an EditorConfig section glob to a regular expression over the slash-separated relative path. */
     static Pattern globToPattern(String glob) {
-        // The glob becomes a backtracking regular expression: bound its size and the number of wildcard groups
-        // (a run of * counts once), or a hostile .editorconfig could hang the formatter.
-        if (glob.length() > MAX_GLOB_LENGTH
-                || wildcardGroups(glob) > MAX_WILDCARD_GROUPS
-                || glob.chars().filter(c -> c == '{').count() > MAX_BRACE_GROUPS) {
-            throw new IllegalArgumentException("Too many wildcards or {} groups in .editorconfig glob '" + glob + "'");
-        }
+        // The glob becomes a backtracking regular expression: bound its size and its complexity budget, or a hostile
+        // .editorconfig could hang the formatter.
         var anchored = glob.contains("/");
+        if (glob.length() > MAX_GLOB_LENGTH || globComplexity(glob) + (anchored ? 0 : 1) > MAX_GLOB_COMPLEXITY) {
+            throw new IllegalArgumentException("Too complex .editorconfig glob '" + glob + "'");
+        }
         if (glob.startsWith("/")) {
             glob = glob.substring(1);
         }
@@ -152,16 +153,15 @@ final class EditorConfigFile {
     }
 
     /**
-     * The number of wildcard groups a path can be split by at the same time: a run of {@code *} counts once, and
-     * the alternatives of a {@code {a,b}} choice count as the largest alternative, not as their sum. It reads the
-     * glob the way {@link #translate} does: an escaped character, a character class and an unmatched {@code {}
-     * are literal text.
+     * The backtracking cost of a glob: a run of {@code *} counts once, a {@code {a,b}} choice counts once plus its
+     * most expensive alternative (not the sum). It reads the glob the way {@link #translate} does: an escaped
+     * character, a character class and an unmatched {@code {} are literal text.
      */
-    static int wildcardGroups(String glob) {
-        return wildcardGroups(glob, 0, glob.length());
+    static int globComplexity(String glob) {
+        return globComplexity(glob, 0, glob.length());
     }
 
-    private static int wildcardGroups(String glob, int from, int to) {
+    private static int globComplexity(String glob, int from, int to) {
         var total = 0;
         for (var i = from; i < to; i++) {
             var c = glob.charAt(i);
@@ -179,9 +179,9 @@ final class EditorConfigFile {
                 if (close >= 0) {
                     var largest = 0;
                     for (var alternative : splitAlternatives(glob, i, close)) {
-                        largest = Math.max(largest, wildcardGroups(glob, alternative[0], alternative[1]));
+                        largest = Math.max(largest, globComplexity(glob, alternative[0], alternative[1]));
                     }
-                    total += largest;
+                    total += 1 + largest;
                     i = close;
                 }
             }

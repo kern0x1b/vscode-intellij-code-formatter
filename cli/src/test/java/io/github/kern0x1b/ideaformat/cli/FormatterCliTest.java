@@ -299,7 +299,7 @@ class FormatterCliTest {
 
         assertEquals(2, run("--default-style", file.toString()));
 
-        assertTrue(stderr.toString().contains("Too many wildcards"), stderr.toString());
+        assertTrue(stderr.toString().contains("Too complex"), stderr.toString());
     }
 
     private static final String MONOREPO_YAML_STYLE = "root = true\n[*.yaml]\nindent_size = 2\n"
@@ -397,6 +397,6 @@ class FormatterCliTest {
 
         assertEquals(2, run("--default-style", file.toString()));
 
-        assertTrue(stderr.toString().contains("Too many wildcards"), stderr.toString());
+        assertTrue(stderr.toString().contains("Too complex"), stderr.toString());
     }
 }
