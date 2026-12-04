@@ -1,21 +1,23 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
-Only the latest released version (standalone JAR and VS Code extension) receives
-security fixes.
+Only the latest release (command line jar, VS Code extension, agent hooks) receives security fixes.
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-Please do not open a public issue for security vulnerabilities. Instead, use
-[GitHub Security Advisories](https://github.com/kern0x1b/vscode-intellij-code-formatter/security/advisories/new)
-to report privately.
-
-Include: affected version, a description of the issue, and steps to reproduce
-if possible. Expect an initial response within a few days.
+Please do not open a public issue. Use
+[GitHub private vulnerability reporting](https://github.com/kern0x1b/vscode-intellij-code-formatter/security/advisories/new).
+Include the affected version, what happens, and steps to reproduce. Expect a first answer within a few days.
 
 ## Scope notes
 
-This project downloads and bundles IntelliJ IDEA Community Edition JARs to run
-its formatting engine headlessly. It does not send formatted source code
-anywhere over the network — formatting runs entirely locally via a subprocess.
+- Formatting runs entirely locally; no source code is sent anywhere. The tool makes no network requests.
+  Only `cli/install.sh` downloads (the release archive and its SHA-256 from GitHub, and it verifies the checksum),
+  and the build downloads the IntelliJ platform modules from the JetBrains Maven repository.
+- The jar bundles unmodified IntelliJ platform classes (Apache License 2.0, see [NOTICE](NOTICE)); vulnerabilities in
+  those classes are fixed by moving `intellijBuild` to a newer release.
+- The VS Code extension starts `java -jar` on a temporary copy of the document; the path of the Java executable is the
+  `intellijFormatter.javaPath` setting, so a workspace that sets it can run a program of its choosing. Open untrusted
+  workspaces in Restricted Mode.
+- The agent hooks run `idea-format` on files the agent edited; they execute no code from those files.

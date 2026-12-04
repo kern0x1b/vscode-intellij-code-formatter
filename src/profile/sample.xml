@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- comment -->
-<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>
-<dependencies><dependency><groupId>g</groupId><artifactId>a</artifactId></dependency></dependencies>
-<name><![CDATA[ text ]]></name><empty/></project>

@@ -1,5 +1,0 @@
-root = true
-
-[*.java]
-ij_java_keep_line_breaks = false
-ij_java_keep_blank_lines_between_imports = true

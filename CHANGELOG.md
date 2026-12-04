@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The repository is a monorepo: `cli/` (the formatter), `vscode-extension/` and `agents/`.
+- The jar and the Gradle project are named `idea-format` (was `vscode-idea-code-formatter`); the Java package is
+  `io.github.kern0x1b.ideaformat` (was `com.intellij.formatter`) and the entry class `IdeaFormat`.
+- `scripts/idea-format` moved to `cli/scripts/idea-format`; it also reads `IDEA_FORMAT_JAR` and `IDEA_FORMAT_JAVA_HOME`
+  and finds the jar next to an installed script.
+- The documents were rewritten for the current feature set (no Kotlin or Groovy, no downloaded IDE).
+
+### Added
+- `cli/install.sh` and a Homebrew formula (`cli/packaging/homebrew`); `./gradlew :cli:releaseArchive`.
+- `agents/`: a Claude Code plugin (PostToolUse hook formatting the lines an agent changed), a Codex hook, a git
+  pre-commit hook, examples, and tests of the hooks.
+- `NOTICE` (Apache License 2.0 attribution for the bundled IntelliJ platform classes and the test fixtures),
+  GitHub Actions workflows (CI, draft release), issue and pull request templates.
+- Tests for the extension (`npm test`): arguments, language list, JVM flags equal to the CLI's.
+
+### Fixed
+- The VS Code extension no longer registers Kotlin, Groovy and Gradle files, which the formatter rejects.
+  The `intellijFormatter.languages.kotlin|groovy|gradle` settings and the no-op `intellijFormatter.formatOnSave` are removed.
+- The extension treated a JVM killed by a signal as a success and used one shared temporary file name per
+  millisecond; it now fails and uses a private temporary directory per run.
+- The extension did not pass `--add-opens java.base/java.util.concurrent` (the CLI script did).
+- Documentation: wrong `defaultFormatter` id, a non-existent `jarPath` setting, wrong debug property.
+
 ## [2026.3.1] - 2026-12-04
 
 ### Changed
@@ -47,3 +71,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Initial release with IntelliJ 2025.3.1 formatting engine support.
+
+[Unreleased]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2026.3.1...HEAD
+[2026.3.1]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2025.3.2...v2026.3.1
+[2025.3.2]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2025.3.1...v2025.3.2
+[2025.3.1]: https://github.com/kern0x1b/vscode-intellij-code-formatter/releases/tag/v2025.3.1
