@@ -78,6 +78,8 @@ Debug output of the bootstrap: `JAVA_TOOL_OPTIONS=-Dformatter.debug=true idea-fo
 ## CI example
 
 ```yaml
+- uses: actions/checkout@v4
+  with: { fetch-depth: 0 }   # origin/main must be in the clone
 - uses: actions/setup-java@v4
   with: { distribution: temurin, java-version: '25' }
 - run: curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh | bash
@@ -139,7 +141,8 @@ Packages: `io.github.kern0x1b.ideaformat.core`, `...config`.
 ## Agreement with IntelliJ IDEA
 
 The output was compared with IntelliJ IDEA 2026.3.1 (build 263.8311.190), run headless as `format.sh -allowDefaults`,
-on a copy of every one of the 13,894 Java files of a large Gradle/Bazel monorepo with its own `.editorconfig`:
+once, on a copy of every one of the 13,894 Java files of a large Gradle/Bazel monorepo with its own `.editorconfig`
+(the monorepo and the comparison scripts are not part of this repository, so the result cannot be reproduced from it):
 IntelliJ changed 1,929 files, `idea-format` changed the same 1,929 and produced byte-identical text for all.
 Other languages: `.properties` and XML matched on a sample of 216 non-Java files; JSON and YAML do not match in every
 case yet (IntelliJ drops a trailing comma that `ij_json_keep_trailing_comma = false` forbids, `idea-format` keeps it; the

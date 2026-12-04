@@ -15,35 +15,56 @@ import java.util.regex.Pattern;
  */
 public final class UnifiedDiffRanges {
 
-    private static final Pattern HUNK = Pattern.compile("^@@ -\\d+(?:,\\d+)? \\+(\\d+)(?:,(\\d+))? @@.*");
+    private static final Pattern HUNK = Pattern.compile("^@@ -\\d+(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@.*");
+
+    /** {@code b/} by default; git's {@code diff.mnemonicPrefix} writes {@code w/}, {@code i/}, {@code c/} or {@code o/}. */
+    private static final Pattern NEW_SIDE_PREFIX = Pattern.compile("^[bwico]/");
 
     private UnifiedDiffRanges() {
     }
 
     /**
-     * @return new-side line ranges keyed by file path as written after {@code +++ b/}; deleted files and
+     * @return new-side line ranges keyed by file path as written after the {@code +++ b/} prefix; deleted files and
      *         pure deletions (no new lines) are left out
      * @throws IOException if the diff cannot be read
      */
     public static Map<String, List<LineRange>> parse(BufferedReader diff) throws IOException {
         var result = new LinkedHashMap<String, List<LineRange>>();
         List<LineRange> current = null;
+        var oldLeft = 0;
+        var newLeft = 0;
         String line;
         while ((line = diff.readLine()) != null) {
+            if (oldLeft > 0 || newLeft > 0) {
+                // inside a hunk: a line such as "+++ x" is an added line "++ x", not a file header
+                switch (line.isEmpty() ? ' ' : line.charAt(0)) {
+                    case '-' -> oldLeft--;
+                    case '+' -> newLeft--;
+                    case '\\' -> { }
+                    default -> {
+                        oldLeft--;
+                        newLeft--;
+                    }
+                }
+                continue;
+            }
             if (line.startsWith("+++ ")) {
                 var path = unquote(line.substring(4).split("\t")[0]);
                 if (path.equals("/dev/null")) {
                     current = null;
                 } else {
-                    current = result.computeIfAbsent(path.startsWith("b/") ? path.substring(2) : path,
+                    current = result.computeIfAbsent(NEW_SIDE_PREFIX.matcher(path).replaceFirst(""),
                             key -> new ArrayList<>());
                 }
                 continue;
             }
             var hunk = HUNK.matcher(line);
             if (current != null && hunk.matches()) {
-                var start = Integer.parseInt(hunk.group(1));
-                var count = hunk.group(2) == null ? 1 : Integer.parseInt(hunk.group(2));
+                var oldCount = hunk.group(1) == null ? 1 : Integer.parseInt(hunk.group(1));
+                var start = Integer.parseInt(hunk.group(2));
+                var count = hunk.group(3) == null ? 1 : Integer.parseInt(hunk.group(3));
+                oldLeft = oldCount;
+                newLeft = count;
                 if (count > 0) {
                     current.add(new LineRange(start, start + count - 1));
                 }

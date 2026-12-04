@@ -5,7 +5,6 @@ code style, so the output is what IntelliJ itself writes. It formats **Java, XML
 `.properties`**, can format just the lines you changed, and starts as a command, a VS Code extension or an AI agent hook.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/OleksandrHavrysh.intellij-formatter?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=OleksandrHavrysh.intellij-formatter)
 
 ```console
 $ git diff --relative -U0 | idea-format --check --diff
@@ -18,17 +17,18 @@ $ git diff --relative -U0 | idea-format --diff        # fix exactly those lines
 | | For | Install | Docs |
 |---|---|---|---|
 | **Command line** (`cli/`) | terminals, CI, scripts, any editor | `curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh \| bash` or Homebrew | [cli/README.md](cli/README.md) |
-| **VS Code extension** (`vscode-extension/`) | format on save, Format Selection | `code --install-extension OleksandrHavrysh.intellij-formatter` | [vscode-extension/README.md](vscode-extension/README.md) |
+| **VS Code extension** (`vscode-extension/`) | format on save, Format Selection | a `.vsix` from the GitHub releases | [vscode-extension/README.md](vscode-extension/README.md) |
 | **AI agents and git** (`agents/`) | Claude Code plugin, Codex hook, git pre-commit | `/plugin marketplace add kern0x1b/vscode-intellij-code-formatter` | [agents/README.md](agents/README.md) |
 
 All three run the same jar (about 15 MB), which needs **Java 25** or newer.
 
 ## Why not just the IDE
 
-- Same output as the IDE, not an imitation: the modules come from IntelliJ's own Maven artifacts, and the tests compare
-  against files IntelliJ produced.
-- No fallbacks: without a style (`--style` or a matching `.editorconfig` section) it fails instead of guessing.
-- Fast enough for a hook: one JVM formats many files and line ranges; about one second for an edit.
+- The IDE's own formatting code: the modules come from IntelliJ's own Maven artifacts, and the tests compare
+  against files IntelliJ produced. On Java the output matched the headless IDE on every file of a one-off comparison;
+  JSON and YAML still differ in some cases (see [cli/README.md](cli/README.md)).
+- No silent fallbacks: the CLI fails without a style (`--style` or a matching `.editorconfig` section) unless `--default-style` is given.
+- Fast enough for a hook: one JVM formats many files and line ranges; a second or two for an edit.
 
 ## Repository layout
 

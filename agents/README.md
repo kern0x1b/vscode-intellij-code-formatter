@@ -22,8 +22,8 @@ Reads a PostToolUse event from stdin, takes the edited file from it, and:
 - a new or untracked file: formats all of it;
 - no difference, or a file of another type: does nothing.
 
-The style is the `.editorconfig` found from the file. A failure (formatter missing, no JDK 25, syntax the formatter
-rejects) is printed to stderr with exit code 2, which the agent shows to the model; nothing falls back silently.
+The style is the `.editorconfig` found from the file. A failure (formatter missing, no JDK 25, a file that cannot be
+read) is printed to stderr with exit code 2, which the agent shows to the model; nothing falls back silently.
 
 | Variable | Meaning |
 |---|---|
@@ -44,7 +44,7 @@ It registers a `PostToolUse` hook for `Edit|Write|MultiEdit` ([hooks/hooks.json]
 Without the plugin, copy `hooks/format-on-edit.sh` to `.claude/hooks/` and merge
 [examples/claude-settings.json](examples/claude-settings.json) into `.claude/settings.json`.
 
-Checked live with Claude Code 2.1.336 (Claude Code): the plugin installed from the local marketplace into an empty config
+Checked once by hand (not part of the tests) with Claude Code 2.1.336: the plugin installed from the local marketplace into an empty config
 directory (`claude plugin marketplace add <path>`, `claude plugin install idea-format@idea-format`), then
 `claude -p` against a scripted local model API that reads a Java file and edits one line crookedly. With the plugin the
 edited line came out formatted and an untouched crooked line stayed; without it the crooked line stayed.
@@ -70,7 +70,7 @@ For one repository use `.codex/hooks.json` in it instead; Codex loads project ho
   safety net.
 
 Source: the hooks page of the Codex documentation (https://learn.chatgpt.com/docs/hooks, formerly
-developers.openai.com/codex/hooks), read in full on 2026-12-04. Checked live with Codex CLI 0.174.0 (isolated
+developers.openai.com/codex/hooks), read in full on 2026-12-04. Checked once by hand (not part of the tests) with Codex CLI 0.174.0 (isolated
 `CODEX_HOME`, a scripted local model API that answers with an `apply_patch` call, the hook files of this
 directory): the changed line was formatted, an untouched crooked line stayed, and a failing formatter put its
 message into the tool result.

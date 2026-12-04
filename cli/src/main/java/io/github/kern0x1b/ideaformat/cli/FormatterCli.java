@@ -189,13 +189,17 @@ public final class FormatterCli {
             }
         }
         for (var file : explicitFiles) {
-            targets.putIfAbsent(file, defaultRange == null ? List.of() : List.of(defaultRange));
+            // a file named without a range is formatted completely, even when it is also named with a range
+            targets.put(file, defaultRange == null ? List.of() : List.of(defaultRange));
         }
         if (diffFromStdin) {
             for (var entry : UnifiedDiffRanges.parse(stdin).entrySet()) {
                 var file = Path.of(entry.getKey());
                 if (!entry.getValue().isEmpty() && LanguageExtensionsRegistrar.getLanguageGroupForFile(file.getFileName().toString()) != null) {
                     targets.merge(file, entry.getValue(), (left, right) -> {
+                        if (left.isEmpty()) {
+                            return left; // already the whole file
+                        }
                         var merged = new ArrayList<>(left);
                         merged.addAll(right);
                         return merged;

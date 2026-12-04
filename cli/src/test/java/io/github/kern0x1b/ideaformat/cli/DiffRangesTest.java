@@ -76,4 +76,25 @@ class DiffRangesTest {
 
         assertEquals(java.util.List.of("\u00e4 x.java"), java.util.List.copyOf(parsed.keySet()));
     }
+
+    @Test
+    @DisplayName("an added line that looks like a file header does not start a new file")
+    void addedLineLookingLikeHeaderIsContent() throws IOException {
+        var diff = "--- a/A.java\n+++ b/A.java\n@@ -1,0 +2,2 @@\n+++ x\n+y\n@@ -9,0 +12 @@\n+z\n";
+
+        var parsed = UnifiedDiffRanges.parse(new BufferedReader(new StringReader(diff)));
+
+        assertEquals(List.of("A.java"), List.copyOf(parsed.keySet()));
+        assertEquals(List.of(new LineRange(2, 3), new LineRange(12, 12)), parsed.get("A.java"));
+    }
+
+    @Test
+    @DisplayName("git's mnemonic prefixes (w/, i/, c/) are removed like b/")
+    void removesMnemonicPrefixes() throws IOException {
+        var diff = "--- i/A.java\n+++ w/src/A.java\n@@ -1 +1 @@\n-a\n+b\n";
+
+        var parsed = UnifiedDiffRanges.parse(new BufferedReader(new StringReader(diff)));
+
+        assertEquals(List.of("src/A.java"), List.copyOf(parsed.keySet()));
+    }
 }

@@ -148,5 +148,15 @@ git -C "$repo" add A.java
 (cd "$repo" && IDEA_FORMAT_BIN=/nonexistent "$PRE_COMMIT") 2>/dev/null
 expect "pre-commit: unusable formatter exits 2" test "$?" -eq 2
 
+# 12. idea-format itself: a broken setup is exit 2, never 1 ("--check found differences")
+SCRIPT="$ROOT/cli/scripts/idea-format"
+IDEA_FORMAT_JAR=/nonexistent "$SCRIPT" --help >/dev/null 2>&1
+expect "idea-format: missing jar exits 2" test "$?" -eq 2
+IDEA_FORMAT_JAVA_HOME=/nonexistent IDEA_FORMAT_JAR="$0" "$SCRIPT" --help >/dev/null 2>&1
+expect "idea-format: missing Java exits 2" test "$?" -eq 2
+ln -s "$SCRIPT" "$WORK/idea-format-link"
+err=$(IDEA_FORMAT_JAVA_HOME=/nonexistent "$WORK/idea-format-link" --help 2>&1)
+expect "idea-format: a symlink to the script finds its jar" grep -q "Java not found" <<<"$err"
+
 echo "$passed passed, $failures failed"
 [[ $failures -eq 0 ]]

@@ -9,11 +9,20 @@
 # (an installed copy: <prefix>/libexec/idea-format.jar), then build/libs/idea-format.jar of a source checkout.
 # Java 25 or newer: $IDEA_FORMAT_JAVA_HOME if set, otherwise `java` from PATH.
 #
+# Exit codes: 0 formatted/clean, 1 --check found differences, 2 an error (so a broken setup is never "differences").
+#
 # Keep the JVM flags in sync with runtimeJvmFlags in build.gradle.kts and vscode-extension/src/formatterProcess.ts.
 
 set -e
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Follow symlinks to the real script, so that the jar is found next to it
+SCRIPT_SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SCRIPT_SOURCE" ]]; do
+    SCRIPT_LINK_DIR="$(cd "$(dirname "$SCRIPT_SOURCE")" && pwd)"
+    SCRIPT_SOURCE="$(readlink "$SCRIPT_SOURCE")"
+    [[ "$SCRIPT_SOURCE" == /* ]] || SCRIPT_SOURCE="$SCRIPT_LINK_DIR/$SCRIPT_SOURCE"
+done
+SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_SOURCE")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 JAR_PATH="${IDEA_FORMAT_JAR:-}"
 if [[ -z "$JAR_PATH" ]]; then
@@ -28,7 +37,7 @@ fi
 # Check if JAR exists
 if [[ -z "$JAR_PATH" || ! -f "$JAR_PATH" ]]; then
     echo "Error: idea-format.jar not found (set IDEA_FORMAT_JAR, or build it: ./gradlew :cli:fatJar)." >&2
-    exit 1
+    exit 2
 fi
 
 # Check Java version
@@ -38,13 +47,13 @@ if [[ -n "${IDEA_FORMAT_JAVA_HOME:-}" ]]; then
 fi
 if ! command -v "$JAVA_BIN" &> /dev/null; then
     echo "Error: Java not found. Install Java 25 or later, or set IDEA_FORMAT_JAVA_HOME." >&2
-    exit 1
+    exit 2
 fi
 
 JAVA_VERSION=$("$JAVA_BIN" -version 2>&1 | grep -m1 ' version "' | cut -d'"' -f2 | sed 's/[^0-9].*//')
 if [[ ! "$JAVA_VERSION" =~ ^[0-9]+$ || "$JAVA_VERSION" -lt 25 ]]; then
     echo "Error: Java 25 or later required. Found: ${JAVA_VERSION:-unknown}" >&2
-    exit 1
+    exit 2
 fi
 
 # Run the formatter with required JVM options

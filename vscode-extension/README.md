@@ -17,12 +17,6 @@ IntelliJ code style give the result IntelliJ would write.
 
 ## Install
 
-From the Marketplace: search for **IntelliJ Code Formatter**, or
-
-```bash
-code --install-extension OleksandrHavrysh.intellij-formatter
-```
-
 From a `.vsix` (GitHub releases, or built with `./gradlew build` in the
 [repository](https://github.com/kern0x1b/vscode-intellij-code-formatter)):
 
@@ -53,10 +47,12 @@ this one with *Format Document With...* or set it explicitly:
    Files are searched upwards from the document; `root = true` stops the search.
 2. `intellijFormatter.codeStylePath`: an IntelliJ code style XML, the base the `.editorconfig` is applied over.
    Export it in IntelliJ: *Settings > Editor > Code Style > gear icon > Export > IntelliJ IDEA code style XML*.
-3. Neither: IntelliJ's built-in defaults.
+3. Neither: IntelliJ's built-in defaults. This is the one deliberate default: the extension always passes
+   `--default-style` to the CLI, which otherwise refuses to run without a style.
 
-A `codeStylePath` that points to a missing file is reported as an error; the formatter never falls back to the
-defaults silently.
+A `codeStylePath` that points to a missing file is reported as an error, not replaced by the defaults. In an untrusted
+workspace `codeStylePath` is ignored. Files of the `properties` language other than `*.properties` (`.editorconfig`,
+`.gitconfig`, `.conf`) are left alone.
 
 ## Settings
 
@@ -78,7 +74,7 @@ defaults silently.
 - **Nothing happens**: open *View > Output > IntelliJ Formatter*; errors are listed there and shown as a message.
 - **Output differs from IntelliJ**: check that the `.editorconfig` (or the style XML) is the one the IDE uses.
   The `ij_*` keys are what IntelliJ itself writes to `.editorconfig`.
-- Every format starts a JVM (about a second); there is no background process.
+- Every format starts a JVM (a normal run takes a second or two; a run longer than two minutes is stopped); there is no background process.
 
 ## Not supported
 

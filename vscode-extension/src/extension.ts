@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { buildJavaArguments, describeFailure, LineRange, requireExistingCodeStyle, runJava } from './formatterProcess';
-import { FILE_EXTENSION_BY_LANGUAGE, isSupportedLanguage, SUPPORTED_LANGUAGES } from './languages';
+import { FILE_EXTENSION_BY_LANGUAGE, isFormattableFile, isSupportedLanguage, SUPPORTED_LANGUAGES } from './languages';
 
 const BUNDLED_JAR = path.join('formatter', 'idea-format.jar');
 
@@ -28,7 +28,7 @@ export function activate(context: vscode.ExtensionContext) {
             if (!editor || !requireEnabled(editor.document.languageId)) {
                 return;
             }
-            await applyEdits(editor, await provider.provideDocumentFormattingEdits(editor.document));
+            await applyEdits(editor, () => provider.provideDocumentFormattingEdits(editor.document));
         }),
         vscode.commands.registerCommand('intellijFormatter.formatSelection', async () => {
             const editor = vscode.window.activeTextEditor;
@@ -39,7 +39,7 @@ export function activate(context: vscode.ExtensionContext) {
                 vscode.window.showWarningMessage('IntelliJ Formatter: select the lines to format first.');
                 return;
             }
-            await applyEdits(editor, await provider.provideDocumentRangeFormattingEdits(editor.document, editor.selection));
+            await applyEdits(editor, () => provider.provideDocumentRangeFormattingEdits(editor.document, editor.selection));
         })
     );
 
@@ -63,7 +63,17 @@ function requireEnabled(languageId: string): boolean {
     return false;
 }
 
-async function applyEdits(editor: vscode.TextEditor, edits: vscode.TextEdit[] | null): Promise<void> {
+/**
+ * Runs the provider and applies its edits, unless the document changed while the formatter was running:
+ * the edits describe the text that was sent to it.
+ */
+async function applyEdits(editor: vscode.TextEditor, compute: () => Promise<vscode.TextEdit[] | null>): Promise<void> {
+    const version = editor.document.version;
+    const edits = await compute();
+    if (editor.document.version !== version) {
+        vscode.window.showWarningMessage('IntelliJ Formatter: the document changed while it was being formatted; run the command again.');
+        return;
+    }
     if (edits && edits.length > 0) {
         await editor.edit((builder) => edits.forEach((edit) => builder.replace(edit.range, edit.newText)));
     }
@@ -93,7 +103,7 @@ class IntelliJFormattingProvider implements
     }
 
     private async provideEdits(document: vscode.TextDocument, range?: LineRange): Promise<vscode.TextEdit[] | null> {
-        if (!isLanguageEnabled(document.languageId)) {
+        if (!isLanguageEnabled(document.languageId) || !isFormattableFile(document.languageId, document.fileName)) {
             return null;
         }
         try {

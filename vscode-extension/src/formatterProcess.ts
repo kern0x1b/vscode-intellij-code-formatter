@@ -48,6 +48,9 @@ export function buildJavaArguments(request: FormatRequest): string[] {
     return args;
 }
 
+/** A formatter run that takes longer than this is hung (a normal run takes a few seconds). */
+export const FORMAT_TIMEOUT_MS = 120_000;
+
 export interface ProcessResult {
     exitCode: number;
     stderr: string;
@@ -55,7 +58,7 @@ export interface ProcessResult {
 
 export function runJava(javaPath: string, args: readonly string[]): Promise<ProcessResult> {
     return new Promise((resolve) => {
-        const process = cp.spawn(javaPath, args);
+        const process = cp.spawn(javaPath, args, { timeout: FORMAT_TIMEOUT_MS });
         let stderr = '';
         process.stderr.on('data', (data) => {
             stderr += data.toString();

@@ -86,8 +86,13 @@ final class EditorConfigFile {
         var root = false;
         var sections = new ArrayList<Section>();
         Section current = null;
+        var firstLine = true;
         for (var rawLine : lines) {
             var line = rawLine.strip();
+            if (firstLine && line.startsWith("\uFEFF")) {
+                line = line.substring(1).strip();
+            }
+            firstLine = false;
             if (line.isEmpty() || line.startsWith("#") || line.startsWith(";")) {
                 continue;
             }

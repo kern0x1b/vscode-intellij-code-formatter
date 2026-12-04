@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert';
+import { isFormattableFile } from '../languages';
 import { buildJavaArguments, describeFailure, JVM_FLAGS, requireExistingCodeStyle, runJava } from '../formatterProcess';
 
 const base = { jarPath: '/ext/idea-format.jar', fileToFormat: '/tmp/x/source.java' };
@@ -66,4 +67,12 @@ test('a Java older than 25 is reported as too old', () => {
 test('any other failure keeps the formatter message', () => {
     assert.strictEqual(describeFailure('java', { exitCode: 2, stderr: 'syntax error' }), 'syntax error');
     assert.strictEqual(describeFailure('java', { exitCode: 2, stderr: '' }), 'Formatting failed');
+});
+
+test('the properties language does not take .editorconfig, .gitconfig or .conf files', () => {
+    assert.strictEqual(isFormattableFile('properties', 'app.properties'), true);
+    assert.strictEqual(isFormattableFile('properties', '.editorconfig'), false);
+    assert.strictEqual(isFormattableFile('properties', '.gitconfig'), false);
+    assert.strictEqual(isFormattableFile('java', 'A.java'), true);
+    assert.strictEqual(isFormattableFile('kotlin', 'A.kt'), false);
 });

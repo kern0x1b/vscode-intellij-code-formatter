@@ -165,7 +165,11 @@
     "license": "MIT",
     "capabilities": {
         "untrustedWorkspaces": {
-            "supported": true
+            "supported": "limited",
+            "description": "In an untrusted workspace the code style path of the workspace is ignored.",
+            "restrictedConfigurations": [
+                "intellijFormatter.codeStylePath"
+            ]
         }
     }
 }

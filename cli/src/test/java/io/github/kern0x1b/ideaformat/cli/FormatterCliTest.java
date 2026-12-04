@@ -257,4 +257,25 @@ class FormatterCliTest {
 
         assertTrue(stderr.toString().contains("invalid value 'zzz' for ij_java_keep_blank_lines_in_code"), stderr.toString());
     }
+
+    @Test
+    @DisplayName("a byte order mark in .editorconfig does not hide its first line")
+    void editorConfigWithByteOrderMark() throws IOException {
+        Files.writeString(workDir.resolve(".editorconfig"), "\uFEFFroot = true\n[*.java]\nindent_size = 2\n");
+        var file = Files.writeString(workDir.resolve("F.java"), UGLY);
+
+        assertEquals(0, run(file.toString()), stderr.toString());
+
+        assertEquals("class A {\n  void m() {\n    int x = 1;\n  }\n}\n", Files.readString(file));
+    }
+
+    @Test
+    @DisplayName("a file named with and without a range is formatted completely")
+    void wholeFileWinsOverRange() throws IOException {
+        var file = Files.writeString(workDir.resolve("G.java"), "class A {\nint  a ;\nint  b ;\n}\n");
+
+        assertEquals(0, run("--default-style", file + ":2-2", file.toString()), stderr.toString());
+
+        assertEquals("class A {\n    int a;\n    int b;\n}\n", Files.readString(file));
+    }
 }
