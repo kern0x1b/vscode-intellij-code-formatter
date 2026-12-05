@@ -2,7 +2,7 @@
     "name": "intellij-formatter",
     "displayName": "IntelliJ Code Formatter",
     "description": "Format Java, XML, HTML, JSON, YAML and .properties files with IntelliJ IDEA's own formatter: your .editorconfig and code style, no IDE required.",
-    "version": "2026.3.2",
+    "version": "2026.3.3",
     "publisher": "OleksandrHavrysh",
     "icon": "icon.png",
     "engines": {
@@ -151,12 +151,12 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/kern0x1b/vscode-intellij-code-formatter.git",
+        "url": "https://github.com/kern0x1b/intellij-code-formatter.git",
         "directory": "vscode-extension"
     },
-    "homepage": "https://github.com/kern0x1b/vscode-intellij-code-formatter#readme",
+    "homepage": "https://github.com/kern0x1b/intellij-code-formatter#readme",
     "bugs": {
-        "url": "https://github.com/kern0x1b/vscode-intellij-code-formatter/issues"
+        "url": "https://github.com/kern0x1b/intellij-code-formatter/issues"
     },
     "galleryBanner": {
         "color": "#1e1e1e",

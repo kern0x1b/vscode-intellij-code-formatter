@@ -18,7 +18,7 @@ IntelliJ code style give the result IntelliJ would write.
 ## Install
 
 From a `.vsix` (GitHub releases, or built with `./gradlew build` in the
-[repository](https://github.com/kern0x1b/vscode-intellij-code-formatter)):
+[repository](https://github.com/kern0x1b/intellij-code-formatter)):
 
 ```bash
 code --install-extension intellij-formatter-<version>.vsix
@@ -82,6 +82,6 @@ Kotlin, Groovy and Gradle files: their formatters are not part of the standalone
 
 ## Links
 
-[Command line and AI agent integrations](https://github.com/kern0x1b/vscode-intellij-code-formatter) ·
-[Issues](https://github.com/kern0x1b/vscode-intellij-code-formatter/issues) · MIT License ·
+[Command line and AI agent integrations](https://github.com/kern0x1b/intellij-code-formatter) ·
+[Issues](https://github.com/kern0x1b/intellij-code-formatter/issues) · MIT License ·
 built on [IntelliJ IDEA Community Edition](https://www.jetbrains.com/idea/) by JetBrains.

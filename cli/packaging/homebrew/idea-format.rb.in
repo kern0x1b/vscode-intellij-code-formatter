@@ -4,7 +4,7 @@
 # The release workflow attaches the rendered idea-format.rb to the GitHub release. See ../README.md.
 class IdeaFormat < Formula
   desc "IntelliJ IDEA code formatter for Java, XML, HTML, JSON, YAML, properties"
-  homepage "https://github.com/kern0x1b/vscode-intellij-code-formatter"
+  homepage "https://github.com/kern0x1b/intellij-code-formatter"
   url "@URL@"
   sha256 "@SHA256@"
   license "MIT"

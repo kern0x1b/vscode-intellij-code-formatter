@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs idea-format (the IntelliJ IDEA formatter on the command line) from a GitHub release.
 #
-#   curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/kern0x1b/intellij-code-formatter/main/cli/install.sh | bash
 #
 # Result: <prefix>/bin/idea-format and <prefix>/libexec/idea-format.jar (default prefix: ~/.local).
 # Java 25 or newer is needed to run it; this script does not install Java.
@@ -19,7 +19,7 @@
 
 set -euo pipefail
 
-REPOSITORY="kern0x1b/vscode-intellij-code-formatter"
+REPOSITORY="kern0x1b/intellij-code-formatter"
 PREFIX="${IDEA_FORMAT_PREFIX:-$HOME/.local}"
 
 die() {

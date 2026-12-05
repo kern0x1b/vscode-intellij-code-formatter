@@ -18,7 +18,7 @@ $ git diff --relative -U0 | idea-format --diff        # fix exactly those lines
 |---|---|---|---|
 | **Command line** (`cli/`) | terminals, CI, scripts, any editor | [from source or a release archive](#install-the-command-line) | [cli/README.md](cli/README.md) |
 | **VS Code extension** (`vscode-extension/`) | format on save, Format Selection | a `.vsix` from the GitHub releases | [vscode-extension/README.md](vscode-extension/README.md) |
-| **AI agents and git** (`agents/`) | Claude Code plugin, Codex hook, git pre-commit | `/plugin marketplace add kern0x1b/vscode-intellij-code-formatter` | [agents/README.md](agents/README.md) |
+| **AI agents and git** (`agents/`) | Claude Code plugin, Codex hook, git pre-commit | `/plugin marketplace add kern0x1b/intellij-code-formatter` | [agents/README.md](agents/README.md) |
 
 All three run the same jar (about 15 MB), which needs **Java 25** or newer.
 
@@ -33,7 +33,7 @@ IDEA_FORMAT_ARCHIVE=cli/build/distributions/idea-format-<version>.tar.gz cli/ins
 ```
 
 Once a release carries `idea-format-<version>.tar.gz` and its `.sha256`,
-`curl -fsSL https://raw.githubusercontent.com/kern0x1b/vscode-intellij-code-formatter/main/cli/install.sh | bash`
+`curl -fsSL https://raw.githubusercontent.com/kern0x1b/intellij-code-formatter/main/cli/install.sh | bash`
 installs the latest one (`IDEA_FORMAT_VERSION` picks another). See [cli/README.md](cli/README.md).
 
 ## Why not just the IDE
