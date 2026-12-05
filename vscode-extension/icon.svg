@@ -1,37 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#FC801D"/>
-      <stop offset="35%" style="stop-color:#FE2857"/>
-      <stop offset="70%" style="stop-color:#9758FF"/>
-      <stop offset="100%" style="stop-color:#087CFA"/>
-    </linearGradient>
-    <clipPath id="rounded">
-      <rect width="128" height="128" rx="24"/>
-    </clipPath>
-  </defs>
-
-  <!-- Background gradient -->
-  <rect width="128" height="128" rx="24" fill="url(#sky)"/>
-
-  <!-- Formatted code lines -->
-  <g fill="#fff">
-    <rect x="24" y="20" width="56" height="6" rx="3"/>
-    <rect x="32" y="34" width="64" height="6" rx="3"/>
-    <rect x="40" y="48" width="48" height="6" rx="3"/>
-    <rect x="32" y="62" width="56" height="6" rx="3"/>
-    <rect x="24" y="76" width="44" height="6" rx="3"/>
-  </g>
-
-  <!-- Bottom tabs - flat top, layered, going off edge -->
-  <g clip-path="url(#rounded)">
-    <!-- Back tab - darkest, partially visible on left -->
-    <path d="M-16 100 L-16 128 L48 128 L48 100 Q48 94 42 94 L-10 94 Q-16 94 -16 100 Z" fill="#1A1B1E"/>
-
-    <!-- Middle tab -->
-    <path d="M32 98 L32 128 L96 128 L96 98 Q96 92 90 92 L38 92 Q32 92 32 98 Z" fill="#25324D"/>
-
-    <!-- Front tab - lightest, going off right edge -->
-    <path d="M80 96 L80 128 L144 128 L144 96 Q144 90 138 90 L86 90 Q80 90 80 96 Z" fill="#3D5A80"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<rect width="128" height="128" rx="28" fill="#233248"/>
+<g transform="translate(64 64) scale(.84) translate(-64 -64)">
+<g fill="none" stroke="#E8905A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M39 24c-10 0-13 5-13 13v14c0 8-3 13-11 13 8 0 11 5 11 13v14c0 8 3 13 13 13"/><path d="M89 24c10 0 13 5 13 13v14c0 8 3 13 11 13-8 0-11 5-11 13v14c0 8-3 13-13 13"/></g>
+<g stroke-width="9" stroke-linecap="round" fill="none"><path d="M45 45H72" stroke="#F3ECDF"/><path d="M55 64H83" stroke="#6FA4F5"/><path d="M55 83H73" stroke="#F3ECDF"/></g>
+</g>
 </svg>

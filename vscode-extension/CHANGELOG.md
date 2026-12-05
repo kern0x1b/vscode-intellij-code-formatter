@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- New extension icon
+
 ## [2026.3.2] - 2026-12-04
 
 The engine stays IntelliJ IDEA 2026.3.1.

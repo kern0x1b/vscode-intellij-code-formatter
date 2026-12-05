@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- New VS Code extension icon
+
 ## [2026.3.2] - 2026-12-04
 
 The engine stays IntelliJ IDEA 2026.3.1 (build 263.8311.190); the version moves on because v2026.3.1 is already taken.
