@@ -75,3 +75,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md" dist/*
+
+  # Publishes the .vsix that the build made to the Visual Studio Marketplace. Without the VSCE_PAT secret the job fails.
+  publish-marketplace:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+    steps:
+      - name: The VSCE_PAT secret must be set
+        run: test -n "$VSCE_PAT" || { echo "secret VSCE_PAT is not set in the repository" >&2; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
+      - name: Publish the .vsix to the Visual Studio Marketplace
+        working-directory: vscode-extension
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install vsce publish --pat "$VSCE_PAT" --packagePath "$GITHUB_WORKSPACE/dist/intellij-formatter-${GITHUB_REF_NAME#v}.vsix"
