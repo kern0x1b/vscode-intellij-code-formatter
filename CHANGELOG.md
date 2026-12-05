@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2026.3.3] - 2026-12-05
+
+The engine stays IntelliJ IDEA 2026.3.1.
+
 ### Changed
 - New VS Code extension icon
+- The repository is renamed to `intellij-code-formatter`
 
 ## [2026.3.2] - 2026-12-04
 
@@ -143,8 +148,9 @@ The engine stays IntelliJ IDEA 2026.3.1 (build 263.8311.190); the version moves 
 ### Added
 - Initial release with IntelliJ 2025.3.1 formatting engine support.
 
-[Unreleased]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2026.3.2...HEAD
-[2026.3.2]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2026.3.1...v2026.3.2
-[2026.3.1]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2025.3.2...v2026.3.1
-[2025.3.2]: https://github.com/kern0x1b/vscode-intellij-code-formatter/compare/v2025.3.1...v2025.3.2
-[2025.3.1]: https://github.com/kern0x1b/vscode-intellij-code-formatter/releases/tag/v2025.3.1
+[Unreleased]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2026.3.3...HEAD
+[2026.3.3]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2026.3.2...v2026.3.3
+[2026.3.2]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2026.3.1...v2026.3.2
+[2026.3.1]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2025.3.2...v2026.3.1
+[2025.3.2]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2025.3.1...v2025.3.2
+[2025.3.1]: https://github.com/kern0x1b/intellij-code-formatter/releases/tag/v2025.3.1

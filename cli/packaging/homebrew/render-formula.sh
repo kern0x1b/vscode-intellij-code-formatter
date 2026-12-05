@@ -11,7 +11,7 @@ set -euo pipefail
 [[ $# -ge 2 && $# -le 3 ]] || { echo "usage: render-formula.sh <version> <sha256> [archive-url]" >&2; exit 2; }
 version="$1"
 sha256="$2"
-url="${3:-https://github.com/kern0x1b/vscode-intellij-code-formatter/releases/download/v$version/idea-format-$version.tar.gz}"
+url="${3:-https://github.com/kern0x1b/intellij-code-formatter/releases/download/v$version/idea-format-$version.tar.gz}"
 
 [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "render-formula.sh: not a version: $version" >&2; exit 2; }
 [[ "$sha256" =~ ^[0-9a-f]{64}$ ]] || { echo "render-formula.sh: not a SHA-256 (64 lower-case hex digits): $sha256" >&2; exit 2; }

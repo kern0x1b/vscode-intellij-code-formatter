@@ -7,7 +7,7 @@ Only the latest release (command line jar, VS Code extension, agent hooks) recei
 ## Reporting a vulnerability
 
 Please do not open a public issue. Use
-[GitHub private vulnerability reporting](https://github.com/kern0x1b/vscode-intellij-code-formatter/security/advisories/new).
+[GitHub private vulnerability reporting](https://github.com/kern0x1b/intellij-code-formatter/security/advisories/new).
 Include the affected version, what happens, and steps to reproduce. Expect a first answer within a few days.
 
 ## Scope notes

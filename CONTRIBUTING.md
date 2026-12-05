@@ -11,8 +11,8 @@ The repository is a monorepo built by one Gradle wrapper:
 ## Setup
 
 ```bash
-git clone https://github.com/kern0x1b/vscode-intellij-code-formatter.git
-cd vscode-intellij-code-formatter
+git clone https://github.com/kern0x1b/intellij-code-formatter.git
+cd intellij-code-formatter
 ./gradlew build      # jar, release archive and .vsix
 ./gradlew test       # every test
 ```
@@ -53,5 +53,5 @@ One fix or feature per pull request; say what changed and why. Update `CHANGELOG
 
 ## Reporting bugs
 
-Open a [GitHub issue](https://github.com/kern0x1b/vscode-intellij-code-formatter/issues/new/choose) with the input,
+Open a [GitHub issue](https://github.com/kern0x1b/intellij-code-formatter/issues/new/choose) with the input,
 the `.editorconfig` or style XML, the command, and the actual and expected output. Security problems: [SECURITY.md](SECURITY.md).

@@ -19,7 +19,7 @@ We are committed to providing a friendly, safe, and welcoming environment for al
 ## Enforcement
 
 Instances of unacceptable behavior may be reported privately through
-[GitHub private vulnerability reporting](https://github.com/kern0x1b/vscode-intellij-code-formatter/security/advisories/new)
+[GitHub private vulnerability reporting](https://github.com/kern0x1b/intellij-code-formatter/security/advisories/new)
 or to the maintainer, [@kern0x1b](https://github.com/kern0x1b). All complaints will be reviewed and investigated promptly.
 
 ## Attribution

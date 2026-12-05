@@ -9,7 +9,7 @@
       "name": "idea-format",
       "source": "./agents",
       "description": "PostToolUse hook that formats the lines Claude changed with the IntelliJ IDEA formatter (needs the idea-format command and JDK 25).",
-      "version": "2026.3.2",
+      "version": "2026.3.3",
       "license": "MIT",
       "keywords": [
         "formatter",

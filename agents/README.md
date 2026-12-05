@@ -36,7 +36,7 @@ read) is printed to stderr with exit code 2, which the agent shows to the model;
 As a plugin (this repository is also a plugin marketplace):
 
 ```
-/plugin marketplace add kern0x1b/vscode-intellij-code-formatter
+/plugin marketplace add kern0x1b/intellij-code-formatter
 /plugin install idea-format
 ```
 
