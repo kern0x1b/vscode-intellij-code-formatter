@@ -38,6 +38,10 @@ import com.intellij.openapi.extensions.ExtensionPoint;
 import com.intellij.openapi.extensions.impl.ExtensionsAreaImpl;
 import com.intellij.psi.impl.source.tree.JavaASTFactory;
 import lombok.experimental.UtilityClass;
+import org.jetbrains.kotlin.idea.KotlinLanguage;
+import org.jetbrains.kotlin.idea.formatter.KotlinFormattingModelBuilder;
+import org.jetbrains.kotlin.idea.formatter.KotlinLanguageCodeStyleSettingsProvider;
+import org.jetbrains.kotlin.parsing.KotlinParserDefinition;
 import org.jetbrains.yaml.YAMLLanguage;
 import org.jetbrains.yaml.YAMLParserDefinition;
 import org.jetbrains.yaml.formatter.YAMLFormattingModelBuilder;
@@ -75,7 +79,8 @@ public class LanguageExtensionsRegistrar {
         XML,      // Also registers HTML/XHTML
         JSON,
         YAML,
-        PROPERTIES
+        PROPERTIES,
+        KOTLIN
     }
 
     /**
@@ -108,6 +113,7 @@ public class LanguageExtensionsRegistrar {
             case JSON -> registerJson();
             case YAML -> registerYaml();
             case PROPERTIES -> registerProperties();
+            case KOTLIN -> registerKotlin();
         }
 
         registeredLanguages.add(groupId);
@@ -139,6 +145,7 @@ public class LanguageExtensionsRegistrar {
             case "json" -> LanguageGroup.JSON;
             case "yaml", "yml" -> LanguageGroup.YAML;
             case "properties" -> LanguageGroup.PROPERTIES;
+            case "kt", "kts" -> LanguageGroup.KOTLIN;
             default -> null;
         };
     }
@@ -178,6 +185,7 @@ public class LanguageExtensionsRegistrar {
             case XML -> List.of(new XmlLanguageCodeStyleSettingsProvider(), new HtmlLanguageCodeStyleSettingsProvider());
             case JSON -> List.of(new JsonLanguageCodeStyleSettingsProvider());
             case YAML -> List.of(new YAMLLanguageCodeStyleSettingsProvider());
+            case KOTLIN -> List.of(new KotlinLanguageCodeStyleSettingsProvider());
             case PROPERTIES -> List.of(newNonPublicProvider("com.intellij.lang.properties.codeStyle.PropertiesLanguageCodeStyleSettingsProvider"));
         };
         ExtensionPoint<LanguageCodeStyleSettingsProvider> extensionPoint =
@@ -346,6 +354,23 @@ public class LanguageExtensionsRegistrar {
         }
     }
 
+
+    /**
+     * Registers Kotlin language support: the parser and the formatting model of the Kotlin plugin.
+     */
+    private static void registerKotlin() {
+        if (registeredLanguages.contains("KOTLIN_INTERNAL")) return;
+
+        try {
+            LanguageParserDefinitions.INSTANCE.addExplicitExtension(KotlinLanguage.INSTANCE, new KotlinParserDefinition());
+            LanguageFormatting.INSTANCE.addExplicitExtension(KotlinLanguage.INSTANCE, new KotlinFormattingModelBuilder());
+
+            registeredLanguages.add("KOTLIN_INTERNAL");
+            debug(COMPONENT, "Registered Kotlin");
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to register Kotlin", e);
+        }
+    }
 
     private static void tryRegisterSyntaxDefinition(Language language, String className) {
         try {

@@ -110,16 +110,6 @@ class CustomConfigTest {
     }
 
     @Test
-    @DisplayName("Kotlin is not supported: the source comes back unchanged")
-    void kotlinIsLeftUntouched() throws CodeStyleLoadException, FormattingException {
-        CodeStyleLoader.loadFromFile(getResourcePath("code-style-2-spaces.xml"));
-
-        var input = "class Calculator{fun add(a:Int,b:Int):Int{return a+b}}";
-
-        assertEquals(input, StandaloneFormatter.formatCode(input, "Calculator.kt"));
-    }
-
-    @Test
     @DisplayName("Groovy is not supported: the source comes back unchanged")
     void groovyIsLeftUntouched() throws CodeStyleLoadException, FormattingException {
         CodeStyleLoader.loadFromFile(getResourcePath("code-style-2-spaces.xml"));

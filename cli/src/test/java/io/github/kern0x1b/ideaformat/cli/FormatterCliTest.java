@@ -68,6 +68,10 @@ class FormatterCliTest {
         return fixtures("editorconfig");
     }
 
+    static Stream<Path> kotlinFixtures() throws IOException {
+        return fixtures("kotlin");
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("defaultFixtures")
     @DisplayName("matches IntelliJ output with the default style")
@@ -89,6 +93,17 @@ class FormatterCliTest {
         assertEquals(0, run(file.toString()), stderr.toString());
 
         assertEquals(Files.readString(fixture.resolve("after.java")), Files.readString(file));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("kotlinFixtures")
+    @DisplayName("matches IntelliJ output for Kotlin with the default style")
+    void kotlinStyleMatchesReference(Path fixture) throws IOException {
+        var file = Files.copy(fixture.resolve("before.kt"), workDir.resolve("Sample.kt"));
+
+        assertEquals(0, run("--default-style", file.toString()), stderr.toString());
+
+        assertEquals(Files.readString(fixture.resolve("after.kt")), Files.readString(file));
     }
 
     @Test

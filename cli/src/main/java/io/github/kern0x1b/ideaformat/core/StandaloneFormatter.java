@@ -5,11 +5,13 @@ import io.github.kern0x1b.ideaformat.config.CodeStyleLoader;
 import com.intellij.lang.Language;
 import com.intellij.lang.LanguageParserDefinitions;
 import com.intellij.openapi.command.CommandProcessor;
+import com.intellij.openapi.editor.impl.DocumentImpl;
 import com.intellij.openapi.fileTypes.FileTypeManager;
 import com.intellij.openapi.fileTypes.LanguageFileType;
 import com.intellij.application.options.CodeStyle;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.TextRange;
+import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.codeStyle.CodeStyleSettings;
 import com.intellij.psi.PsiFileFactory;
@@ -19,6 +21,9 @@ import com.intellij.psi.codeStyle.CodeStyleManager;
 import com.intellij.lang.java.JavaLanguage;
 import com.intellij.psi.impl.source.PsiFileImpl;
 import com.intellij.psi.impl.source.codeStyle.FormatCommentsProcessor;
+import com.intellij.psi.impl.source.codeStyle.PreFormatProcessor;
+import org.jetbrains.kotlin.idea.KotlinLanguage;
+import org.jetbrains.kotlin.idea.formatter.KotlinPreFormatProcessor;
 import com.intellij.testFramework.LightVirtualFile;
 import lombok.experimental.UtilityClass;
 import org.jetbrains.annotations.NotNull;
@@ -192,27 +197,51 @@ public class StandaloneFormatter {
                 : new TextRange(LineText.getLineStartOffset(text, range.start()), LineText.getLineEndOffset(text, range.end()));
         if (psiFile.getLanguage().is(JavaLanguage.INSTANCE)) {
             // The IDE formats Java comments (aligned @param descriptions, one-line Javadoc) before the layout pass.
-            // The comment formatter edits the tree directly, so its result is read back as text and the layout
-            // pass runs on a fresh PSI file, which keeps the tree and its document consistent.
-            var commentRange = textRange != null ? textRange : new TextRange(0, text.length());
-            var holder = new Object[2];
-            var treeToFormat = psiFile.getNode();
-            executeOnEdt(() -> runWithSettings(project, settings, () -> CommandProcessor.getInstance().executeCommand(
-                    project,
-                    () -> getApplication().runWriteAction(() -> {
-                        holder[0] = new FormatCommentsProcessor().process(treeToFormat, commentRange);
-                        holder[1] = treeToFormat.getText();
-                    }),
-                    "Format Comments",
-                    null
-            )));
-            text = (String) holder[1];
-            if (textRange != null) {
-                textRange = (TextRange) holder[0];
-            }
+            var formatted = runPreFormat(psiFile, text, textRange, settings, project,
+                    List.of(new FormatCommentsProcessor()));
+            text = formatted.text();
+            textRange = formatted.range();
+            psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, text, fileType);
+        } else if (psiFile.getLanguage().is(KotlinLanguage.INSTANCE)) {
+            // The Kotlin plugin's pre-format processors (KDoc and comments) run before its layout pass, in the order
+            // of intellij.kotlin.formatter.minimal.xml.
+            var formatted = runPreFormat(psiFile, text, textRange, settings, project,
+                    List.of(new KotlinPreFormatProcessor(),
+                            new org.jetbrains.kotlin.idea.formatter.FormatCommentsProcessor()));
+            text = formatted.text();
+            textRange = formatted.range();
             psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, text, fileType);
         }
         return extractText(reformat(psiFile, textRange, settings), text);
+    }
+
+    /** The text and the range after the pre-format processors; the range is null for the whole file. */
+    private record PreFormatted(String text, TextRange range) {
+    }
+
+    /**
+     * Runs pre-format processors on the tree in a write action. They edit the tree directly, so the result is read
+     * back as text; the layout pass then runs on a fresh PSI file, which keeps the tree and its document consistent.
+     */
+    private static PreFormatted runPreFormat(PsiFile psiFile, String text, TextRange textRange, CodeStyleSettings settings,
+                                             Project project, List<PreFormatProcessor> processors) throws Exception {
+        var commentRange = textRange != null ? textRange : new TextRange(0, text.length());
+        var holder = new Object[2];
+        var treeToFormat = psiFile.getNode();
+        executeOnEdt(() -> runWithSettings(project, settings, () -> CommandProcessor.getInstance().executeCommand(
+                project,
+                () -> getApplication().runWriteAction(() -> {
+                    var range = commentRange;
+                    for (var processor : processors) {
+                        range = processor.process(treeToFormat, range);
+                    }
+                    holder[0] = range;
+                    holder[1] = treeToFormat.getText();
+                }),
+                "Format Comments",
+                null
+        )));
+        return new PreFormatted((String) holder[1], textRange != null ? (TextRange) holder[0] : null);
     }
 
     /** Sorts the ranges, merges overlapping or touching ones and returns them last first. */
@@ -246,7 +275,14 @@ public class StandaloneFormatter {
                 project,
                 () -> getApplication().runWriteAction(() -> {
                     try {
-                        if (range == null) {
+                        if (range == null && psiFile.getLanguage().is(KotlinLanguage.INSTANCE)) {
+                            var document = psiFile.getViewProvider().getDocument();
+                            codeStyleManager.reformatText(psiFile, List.of(new TextRange(0, psiFile.getTextLength())));
+                            // The IDE strips trailing spaces of changed lines (the default "Changed" mode) when it saves the document;
+                            // a standalone run never saves, and the editor-based TrailingSpacesStripper needs a UI, so the document method is used.
+                            ((DocumentImpl) document).stripTrailingSpaces(project, true, null);
+                            PsiDocumentManager.getInstance(project).commitDocument(document);
+                        } else if (range == null) {
                             codeStyleManager.reformat(psiFile);
                         } else {
                             codeStyleManager.reformatRange(psiFile, range.getStartOffset(), range.getEndOffset());

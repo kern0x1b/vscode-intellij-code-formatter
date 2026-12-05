@@ -18,6 +18,7 @@ import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.debug;
  * <p>Some formatting behaviors depend on registry values:</p>
  * <ul>
  *     <li>Java formatter checks compatibility flags for method chain formatting</li>
+ *     <li>Kotlin formatter reads its trailing-comma default</li>
  * </ul>
  *
  * <h2>Configured Registry Keys</h2>
@@ -27,6 +28,11 @@ import static io.github.kern0x1b.ideaformat.bootstrap.BootstrapLogger.debug;
  *         <td>{@code java.formatter.chained.calls.pre212.compatibility}</td>
  *         <td>false</td>
  *         <td>Use new method chain formatting (post IDEA 2021.2)</td>
+ *     </tr>
+ *     <tr>
+ *         <td>{@code kotlin.formatter.allowTrailingCommaOnCallSite}</td>
+ *         <td>false</td>
+ *         <td>Kotlin formatter default (declared by the Kotlin formatter module)</td>
  *     </tr>
  * </table>
  *
@@ -68,6 +74,12 @@ public class RegistryInitializer {
                     descriptorConstructor.newInstance(
                             "java.formatter.chained.calls.pre212.compatibility", "false",
                             "Java formatter backward compatibility", false, false, null, null));
+
+            // Kotlin: the default of the Kotlin formatter (kotlin-formatter-minimal, intellij.kotlin.formatter.minimal.xml)
+            keys.put("kotlin.formatter.allowTrailingCommaOnCallSite",
+                    descriptorConstructor.newInstance(
+                            "kotlin.formatter.allowTrailingCommaOnCallSite", "false",
+                            "Allow a trailing comma on call-site", false, false, null, null));
 
             // Register keys and mark registry as loaded
             var setContributedKeysMethod = companionClass.getMethod("setContributedKeys", Map.class);

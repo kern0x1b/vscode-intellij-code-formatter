@@ -30,6 +30,7 @@ dependencies {
     implementation("com.jetbrains.intellij.java:java-psi-impl:$intellijBuild")
     implementation("com.jetbrains.intellij.json:json:$intellijBuild")
     implementation("com.jetbrains.intellij.yaml:yaml:$intellijBuild")
+    implementation("com.jetbrains.intellij.kotlin:kotlin-formatter:$intellijBuild")
     implementation("com.jetbrains.intellij.properties:properties:$intellijBuild")
     implementation("com.jetbrains.intellij.xml:xml-psi-impl:$intellijBuild")
     implementation("com.jetbrains.intellij.xml:xml-impl:$intellijBuild")

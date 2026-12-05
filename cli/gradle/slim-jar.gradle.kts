@@ -90,7 +90,9 @@ val profileClasses = tasks.register<ProfileClasses>("profileClasses") {
 val completeClassPackagePrefixes = listOf(
     "com/intellij/psi/", "com/intellij/lang/", "com/intellij/formatting/", "com/intellij/json/",
     "org/jetbrains/yaml/", "com/intellij/yaml/", "com/intellij/java/", "com/intellij/codeInsight/", "com/intellij/xml/",
-    "com/intellij/platform/syntax/", "com/intellij/util/text/", "com/intellij/html/", "kotlin/", "com/siyeh/"
+    "com/intellij/platform/syntax/", "com/intellij/util/text/", "com/intellij/html/", "kotlin/", "com/siyeh/",
+    "org/jetbrains/kotlin/parsing/", "org/jetbrains/kotlin/psi/", "org/jetbrains/kotlin/lexer/", "org/jetbrains/kotlin/idea/",
+    "org/jetbrains/kotlin/kdoc/"
 )
 
 fun packageOf(classPath: String) = classPath.substringBeforeLast('/', "")

@@ -4,6 +4,7 @@ import com.intellij.ide.highlighter.JavaFileType;
 import com.intellij.ide.highlighter.XmlFileType;
 import com.intellij.json.JsonFileType;
 import com.intellij.lang.properties.PropertiesFileType;
+import org.jetbrains.kotlin.idea.KotlinFileType;
 import com.intellij.openapi.fileTypes.FileNameMatcher;
 import com.intellij.openapi.fileTypes.FileType;
 import com.intellij.openapi.fileTypes.FileTypeManager;
@@ -28,6 +29,7 @@ import java.util.List;
  *     <li>JSON (.json)</li>
  *     <li>YAML (.yaml, .yml)</li>
  *     <li>Properties (.properties)</li>
+ *     <li>Kotlin (.kt, .kts)</li>
  * </ul>
  *
  * @see FileTypeManager
@@ -53,6 +55,7 @@ public class FileTypeManagerService extends FileTypeManager {
             case "json" -> JsonFileType.INSTANCE;
             case "properties" -> PropertiesFileType.INSTANCE;
             case "yaml", "yml" -> YAMLFileType.YML;
+            case "kt", "kts" -> KotlinFileType.INSTANCE;
             default -> PlainTextFileType.INSTANCE;
         };
     }
@@ -65,6 +68,7 @@ public class FileTypeManagerService extends FileTypeManager {
             case "JSON" -> JsonFileType.INSTANCE;
             case "Properties" -> PropertiesFileType.INSTANCE;
             case "YAML" -> YAMLFileType.YML;
+            case "Kotlin" -> KotlinFileType.INSTANCE;
             default -> PlainTextFileType.INSTANCE;
         };
     }
@@ -77,6 +81,7 @@ public class FileTypeManagerService extends FileTypeManager {
                 JsonFileType.INSTANCE,
                 PropertiesFileType.INSTANCE,
                 YAMLFileType.YML,
+                KotlinFileType.INSTANCE,
                 PlainTextFileType.INSTANCE
         };
     }
@@ -117,6 +122,9 @@ public class FileTypeManagerService extends FileTypeManager {
         }
         if (type == YAMLFileType.YML) {
             return new String[]{"yaml", "yml"};
+        }
+        if (type == KotlinFileType.INSTANCE) {
+            return new String[]{"kt", "kts"};
         }
         return new String[0];
     }
