@@ -107,6 +107,17 @@ class FormatterCliTest {
     }
 
     @Test
+    @DisplayName("a Kotlin line range is reformatted and its lines lose their trailing spaces; lines outside the range keep theirs")
+    void kotlinRangeStripsTrailingSpacesOfItsLinesOnly() throws IOException {
+        var file = Files.writeString(workDir.resolve("Range.kt"),
+                "fun a() {\n  val x = 1 // note   \n    val y = 2 // keep   \n}\n");
+
+        assertEquals(0, run("--default-style", file + ":2-2"), stderr.toString());
+
+        assertEquals("fun a() {\n    val x = 1 // note\n    val y = 2 // keep   \n}\n", Files.readString(file));
+    }
+
+    @Test
     @DisplayName("--editorconfig-for takes the .editorconfig of another path, so a temp copy is styled like the real file")
     void editorconfigLookupUsesGivenPath() throws IOException {
         var projectDir = Files.createDirectory(workDir.resolve("project"));

@@ -5,6 +5,10 @@ import io.github.kern0x1b.ideaformat.config.CodeStyleLoader;
 import com.intellij.lang.Language;
 import com.intellij.lang.LanguageParserDefinitions;
 import com.intellij.openapi.command.CommandProcessor;
+import com.intellij.openapi.editor.Document;
+import com.intellij.openapi.editor.SmartStripTrailingSpacesFilter;
+import com.intellij.openapi.editor.StripTrailingSpacesFilter;
+import com.intellij.openapi.editor.StripTrailingSpacesFilterFactory;
 import com.intellij.openapi.editor.impl.DocumentImpl;
 import com.intellij.openapi.fileTypes.FileTypeManager;
 import com.intellij.openapi.fileTypes.LanguageFileType;
@@ -212,7 +216,7 @@ public class StandaloneFormatter {
             textRange = formatted.range();
             psiFile = createPsiFile(PsiFileFactory.getInstance(project), fileName, text, fileType);
         }
-        return extractText(reformat(psiFile, textRange, settings), text);
+        return reformat(psiFile, textRange, settings, text);
     }
 
     /** The text and the range after the pre-format processors; the range is null for the whole file. */
@@ -244,6 +248,60 @@ public class StandaloneFormatter {
         return new PreFormatted((String) holder[1], textRange != null ? (TextRange) holder[0] : null);
     }
 
+    /**
+     * Removes the trailing spaces and tabs of the lines the range covers, as the IDE does for changed lines on save
+     * (its "Changed" mode). The platform's strip filters decide which spaces stay, so raw strings keep theirs.
+     * The platform's own pass ({@code DocumentImpl.stripTrailingSpaces}) covers the whole document, not a range.
+     */
+    private static String stripTrailingSpacesInside(Project project, Document document, int firstLine, int lastLine) {
+        var filters = new ArrayList<StripTrailingSpacesFilter>();
+        for (var factory : StripTrailingSpacesFilterFactory.EXTENSION_POINT.getExtensionList()) {
+            var filter = factory.createFilter(project, document);
+            if (filter == StripTrailingSpacesFilter.NOT_ALLOWED || filter == StripTrailingSpacesFilter.POSTPONED) {
+                return document.getText();
+            }
+            filters.add(filter);
+        }
+        // split with a negative limit keeps the empty lines, so the line numbers stay those of the document
+        var lines = document.getText().split("\n", -1);
+        for (int line = firstLine; line <= lastLine && line < lines.length; line++) {
+            int spacesToLeave = spacesToLeave(line, filters);
+            if (spacesToLeave < 0) {
+                continue;
+            }
+            var content = lines[line];
+            int trailingStart = content.length();
+            while (trailingStart > 0 && (content.charAt(trailingStart - 1) == ' ' || content.charAt(trailingStart - 1) == '\t')) {
+                trailingStart--;
+            }
+            int keepUntil = Math.min(content.length(), trailingStart + spacesToLeave);
+            lines[line] = content.substring(0, keepUntil);
+        }
+        return String.join("\n", lines);
+    }
+
+    /**
+     * The number of lines a document with this text has: one more than its line feeds.
+     */
+    private static int countLines(String text) {
+        return (int) text.chars().filter(character -> character == '\n').count() + 1;
+    }
+
+    /**
+     * The same rule as the platform's strip: -1 when the line must not be touched, else how many trailing spaces stay.
+     */
+    private static int spacesToLeave(int line, List<StripTrailingSpacesFilter> filters) {
+        for (var filter : filters) {
+            if (filter instanceof SmartStripTrailingSpacesFilter smartFilter) {
+                return smartFilter.getTrailingSpacesToLeave(line);
+            }
+            if (!filter.isStripSpacesAllowedForLine(line)) {
+                return -1;
+            }
+        }
+        return 0;
+    }
+
     /** Sorts the ranges, merges overlapping or touching ones and returns them last first. */
     private static List<LineRange> lastToFirst(List<LineRange> ranges) {
         var sorted = new ArrayList<>(ranges);
@@ -265,10 +323,13 @@ public class StandaloneFormatter {
      * Reformats the whole file ({@code range == null}) or one range. The PSI file has no document behind it,
      * so the PSI-based {@code reformat}/{@code reformatRange} are used ({@code reformatText} needs a document).
      */
-    private static PsiFile reformat(PsiFile psiFile, TextRange range, CodeStyleSettings settings) throws Exception {
+    private static String reformat(PsiFile psiFile, TextRange range, CodeStyleSettings settings, String textBeforeReformat)
+            throws Exception {
         var project = getProject();
         var codeStyleManager = CodeStyleManager.getInstance(project);
         final Exception[] error = new Exception[1];
+        // Set by the Kotlin line-range branch: after its commit the document is the result, the tree may not be.
+        final String[] documentResult = new String[1];
 
         // Formatting must run in a write action within a command on the EDT
         executeOnEdt(() -> runWithSettings(project, settings, () -> CommandProcessor.getInstance().executeCommand(
@@ -284,6 +345,21 @@ public class StandaloneFormatter {
                             PsiDocumentManager.getInstance(project).commitDocument(document);
                         } else if (range == null) {
                             codeStyleManager.reformat(psiFile);
+                        } else if (psiFile.getLanguage().is(KotlinLanguage.INSTANCE)) {
+                            // reformatRange edits the tree only, so the document is brought to the formatted tree before stripping.
+                            var document = psiFile.getViewProvider().getDocument();
+                            var documentManager = PsiDocumentManager.getInstance(project);
+                            int firstLine = document.getLineNumber(range.getStartOffset());
+                            int lineCountBefore = document.getLineCount();
+                            codeStyleManager.reformatRange(psiFile, range.getStartOffset(), range.getEndOffset());
+                            var formattedText = psiFile.getNode().getText();
+                            // Only the range changes its line count, so the lines after it shift by the same amount.
+                            int lastLine = document.getLineNumber(range.getEndOffset())
+                                    + (countLines(formattedText) - lineCountBefore);
+                            document.setText(formattedText);
+                            document.setText(stripTrailingSpacesInside(project, document, firstLine, lastLine));
+                            documentManager.commitDocument(document);
+                            documentResult[0] = document.getText();
                         } else {
                             codeStyleManager.reformatRange(psiFile, range.getStartOffset(), range.getEndOffset());
                         }
@@ -298,7 +374,7 @@ public class StandaloneFormatter {
         if (error[0] != null) {
             throw error[0];
         }
-        return psiFile;
+        return documentResult[0] != null ? documentResult[0] : extractText(psiFile, textBeforeReformat);
     }
 
     /**

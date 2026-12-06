@@ -49,7 +49,7 @@ abstract class ProfileClasses @Inject constructor(private val execOperations: Ex
             listOf("--check", "--default-style") + sampleFiles + referenceFiles + corpusFiles,
             listOf("--check", "--default-style", "--diff", "${profile.path}/Sample.java:12-40,60-70"),
             // run 3: a code style XML (reads it with the XML parser) and a file with several ranges
-            listOf("--check", "--style", "${profile.path}/style/code-style.xml", "${profile.path}/Sample.java:5-9,20-25"),
+            listOf("--check", "--style", "${profile.path}/style/code-style.xml", "${profile.path}/Sample.java:5-9,20-25", "${profile.path}/sample.kt:5-12"),
         )
         runs.forEachIndexed { index, runArgs ->
             val differences = ByteArrayOutputStream()
