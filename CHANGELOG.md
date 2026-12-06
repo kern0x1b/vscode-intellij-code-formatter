@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2026.3.4] - 2026-12-06
+
+The engine stays IntelliJ IDEA 2026.3.1 (build 263.8311.190).
+
+### Added
+- Kotlin (`.kt`, `.kts`) files are formatted with the IntelliJ Kotlin formatter, in the same style rules as the other languages.
+
+### Fixed
+- A line range trims the trailing spaces of the lines it reformats, as the IDE does when it saves changed lines.
+
 ## [2026.3.3] - 2026-12-05
 
 The engine stays IntelliJ IDEA 2026.3.1.
@@ -148,7 +158,8 @@ The engine stays IntelliJ IDEA 2026.3.1 (build 263.8311.190); the version moves 
 ### Added
 - Initial release with IntelliJ 2025.3.1 formatting engine support.
 
-[Unreleased]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2026.3.3...HEAD
+[Unreleased]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2026.3.4...HEAD
+[2026.3.4]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2026.3.3...v2026.3.4
 [2026.3.3]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2026.3.2...v2026.3.3
 [2026.3.2]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2026.3.1...v2026.3.2
 [2026.3.1]: https://github.com/kern0x1b/intellij-code-formatter/compare/v2025.3.2...v2026.3.1

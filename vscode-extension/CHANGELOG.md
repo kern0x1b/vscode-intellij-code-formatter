@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2026.3.4] - 2026-12-06
+
+The engine stays IntelliJ IDEA 2026.3.1.
+
+### Changed
+- The engine formats Kotlin files now; the extension still does not offer them (it will, in a later version).
+
 ## [2026.3.3] - 2026-12-05
 
 The engine stays IntelliJ IDEA 2026.3.1.
